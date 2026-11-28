@@ -18,7 +18,8 @@ import type { ConquistaRow } from "@/lib/data/conquistas";
 type Modal = "cross" | "hyrox" | "funcional" | "hibrido";
 const MODAIS: Modal[] = ["cross", "hyrox", "funcional", "hibrido"];
 // Força com séries e carga fica no treino livre da musculação; aqui só os blocos com resultado.
-const semForca = (b: BlocoTreino[]) => b.filter((x) => x.tipo !== "forca");
+// Força no WOD livre (28/11/2026, caso da Laís): fica, com um movimento para escrever (ex.: Back Squat 5RM) e resultado próprio.
+const semForca = (b: BlocoTreino[]) => b.map((x) => (x.tipo === "forca" && !x.movimentos.length ? { ...x, movimentos: [{ nome: "" }] } : x));
 /** Imagem reduzida para JPEG (até 1600 px): leve para enviar e suficiente para ler. */
 async function imagemReduzida(f: File): Promise<string> {
   const bmp = await createImageBitmap(f);

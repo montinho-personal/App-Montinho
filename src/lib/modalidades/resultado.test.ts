@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { comparaveis, diferenca, melhorou, rankingDoWod, textoResultado, type ResultadoBloco } from "./resultado";
+import { blocoPedeResultado, camposDoResultado, comparaveis, diferenca, linhaConta, melhorou, rankingDoWod, textoResultado, type ResultadoBloco } from "./resultado";
 
 const r = (x: Partial<ResultadoBloco>): ResultadoBloco => ({ bloco_id: "b3", tipo: "metcon", formato: "for_time", condicao: "rx", concluido: true, ...x });
 
@@ -50,5 +50,21 @@ describe("corrida do HYROX como cardio", () => {
     ]);
     expect(c).toEqual({ minutos: 11, km: 2 });
     expect(corridaDaSessao([{ tipo: "corrida", tempo_seg: 40, distancia_m: 200 }])).toBeNull();
+  });
+});
+
+describe("Força do WOD (28/11/2026, caso da Laís)", () => {
+  it("força com movimento pede resultado; a do treino montado (sem movimento) não", () => {
+    expect(blocoPedeResultado({ tipo: "forca", movimentos: [{ nome: "Back Squat" }] })).toBe(true);
+    expect(blocoPedeResultado({ tipo: "forca", movimentos: [] })).toBe(false);
+    expect(blocoPedeResultado({ tipo: "metcon", movimentos: [] })).toBe(true);
+    expect(blocoPedeResultado({ tipo: "aquecimento", movimentos: [{ nome: "x" }] })).toBe(false);
+  });
+  it("pede a maior carga e as repetições; texto “80 kg × 5 reps”", () => {
+    expect(camposDoResultado("forca", null)).toEqual(["carga", "reps"]);
+    expect(textoResultado({ bloco_id: "b", tipo: "forca", concluido: true, carga_kg: 80, reps: 5 })).toBe("80 kg × 5 reps");
+    expect(textoResultado({ bloco_id: "b", tipo: "forca", concluido: true, carga_kg: 62.5 })).toBe("62,5 kg");
+    expect(linhaConta("forca")).toBe(true);
+    expect(linhaConta("aquecimento")).toBe(false);
   });
 });

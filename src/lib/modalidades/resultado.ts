@@ -38,8 +38,22 @@ export type ResultadoBloco = {
 export const TIPOS_COM_RESULTADO: ReadonlySet<TipoBloco> = new Set(["metcon", "circuito", "corrida", "estacao"]);
 export const pedeResultado = (tipo: TipoBloco) => TIPOS_COM_RESULTADO.has(tipo);
 
+/**
+ * Força “do WOD” (28/11/2026, caso da Laís: “8' to find 5RM back squat” não cabia
+ * no WOD livre): bloco de Força COM movimentos escritos no próprio bloco pede
+ * resultado (a maior carga e as repetições). A Força do treino montado pelo
+ * personal continua sem movimentos (as séries ficam nas linhas de exercício).
+ */
+export const ehForcaDoWod = (b: { tipo: TipoBloco; movimentos?: ReadonlyArray<unknown> | null }) => b.tipo === "forca" && (b.movimentos?.length ?? 0) > 0;
+/** O bloco pede resultado? (os de WOD/circuito/corrida/estação e a Força do WOD). */
+export const blocoPedeResultado = (b: { tipo: TipoBloco; movimentos?: ReadonlyArray<unknown> | null }) => pedeResultado(b.tipo) || ehForcaDoWod(b);
+/** Tipos guardados em `sessao_blocos` que somam como “série feita” (a Força só é gravada quando é do WOD). */
+export const TIPOS_QUE_CONTAM = ["metcon", "circuito", "corrida", "estacao", "forca"] as const;
+export const linhaConta = (tipo: TipoBloco) => (TIPOS_QUE_CONTAM as readonly string[]).includes(tipo);
+
 /** O que o aluno preenche em cada formato (nada além disso). */
 export function camposDoResultado(tipo: TipoBloco, formato?: Formato | null): Array<"tempo" | "rounds" | "reps" | "carga" | "intervalos" | "distancia" | "calorias"> {
+  if (tipo === "forca") return ["carga", "reps"];
   if (tipo === "corrida") return ["tempo", "distancia"];
   if (tipo === "estacao") return ["tempo", "carga"];
   switch (formato) {
@@ -73,6 +87,11 @@ export function textoResultado(r: ResultadoBloco): string {
     if (r.distancia_m) partes.push(r.distancia_m >= 1000 ? `${String(r.distancia_m / 1000).replace(".", ",")} km` : `${r.distancia_m} m`);
     if (r.carga_kg) partes.push(`${String(r.carga_kg).replace(".", ",")} kg`);
     return partes.join(" · ");
+  }
+  if (r.tipo === "forca") {
+    const kg = r.carga_kg ? `${String(r.carga_kg).replace(".", ",")} kg` : null;
+    if (kg && r.reps) return `${kg} × ${r.reps} reps`;
+    return kg ?? (r.reps ? `${r.reps} reps` : "Feito");
   }
   if (!pedeResultado(r.tipo)) return "Feito";
   switch (r.formato) {

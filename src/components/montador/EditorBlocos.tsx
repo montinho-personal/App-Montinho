@@ -18,7 +18,7 @@ type Props = {
   itens: ItemBiblioteca[];
   favoritos: Set<string>;
   uso: Map<string, number>;
-  /** WOD livre do aluno / WOD do dia: sem bloco de Força (lá não há linhas de exercício embaixo). */
+  /** WOD livre do aluno / WOD do dia: não há linhas de exercício embaixo, então a Força leva os movimentos no próprio bloco e pede resultado (maior carga × reps). */
   semForca?: boolean;
 };
 
@@ -87,7 +87,8 @@ export function EditorBlocos({ modalidade, blocos, onChange, itens, favoritos, u
           const info = TIPOS_BLOCO[b.tipo];
           const formatos = FORMATOS_DO_TIPO[b.tipo];
           const campos = new Set<string>(b.formato ? FORMATOS[b.formato].campos : []);
-          const temMovimentos = b.tipo !== "forca";
+          // No WOD livre/WOD do dia (sem linhas de exercício embaixo), a Força leva os movimentos no próprio bloco.
+          const temMovimentos = b.tipo !== "forca" || semForca;
           return (
             <li key={b.id} className="rounded-xl border border-border bg-card p-3">
               <div className="flex items-center gap-2">
@@ -102,7 +103,7 @@ export function EditorBlocos({ modalidade, blocos, onChange, itens, favoritos, u
               </div>
 
               {b.tipo === "forca" ? (
-                <p className="mt-2 rounded-lg bg-bg/60 p-2 text-xs text-fg-muted">🏋️ Os exercícios de força ficam logo abaixo, com séries, repetições e carga, como na musculação. Eles contam no volume semanal e geram os recordes de carga.</p>
+                <p className="mt-2 rounded-lg bg-bg/60 p-2 text-xs text-fg-muted">{semForca ? "🏋️ Escreva o movimento e o que buscar (ex.: Back Squat · 5RM). No treino, anote a maior carga e as repetições." : "🏋️ Os exercícios de força ficam logo abaixo, com séries, repetições e carga, como na musculação. Eles contam no volume semanal e geram os recordes de carga."}</p>
               ) : null}
 
               {formatos ? (
@@ -209,10 +210,10 @@ export function EditorBlocos({ modalidade, blocos, onChange, itens, favoritos, u
       </ol>
 
       <div className="flex flex-wrap gap-1.5">
-        {BOTOES[modalidade].filter((x) => !semForca || x.tipo !== "forca").map((x) => (
+        {BOTOES[modalidade].map((x) => (
           <button key={x.rotulo} type="button" onClick={() => {
             const nb = novoBloco(x.tipo, blocos, x.formato);
-            onChange([...blocos, x.tipo === "corrida" ? { ...nb, movimentos: [{ nome: "Corrida", distancia_m: 1000 }] } : x.tipo === "estacao" ? { ...nb, movimentos: [{ nome: "" }] } : nb]);
+            onChange([...blocos, x.tipo === "corrida" ? { ...nb, movimentos: [{ nome: "Corrida", distancia_m: 1000 }] } : x.tipo === "estacao" || (x.tipo === "forca" && semForca) ? { ...nb, movimentos: [{ nome: "" }] } : nb]);
           }} className="rounded-lg border border-accent/50 px-2.5 py-1.5 text-xs font-semibold text-accent hover:bg-accent/10">
             {x.rotulo}
           </button>

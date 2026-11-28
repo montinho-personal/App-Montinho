@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CampoNumero } from "@/components/ui/CampoNumero";
 import { RelogioWod } from "./RelogioWod";
 import { resumoBloco, ehSimuladoCompleto } from "@/lib/modalidades/blocos";
-import { camposDoResultado, pedeResultado, textoResultado, type ResultadoBloco } from "@/lib/modalidades/resultado";
+import { blocoPedeResultado, camposDoResultado, ehForcaDoWod, textoResultado, type ResultadoBloco } from "@/lib/modalidades/resultado";
 import { relogioTexto } from "@/lib/modalidades/relogio";
 import { CONDICOES, FORMATOS, TIPOS_BLOCO, type BlocoTreino, type Condicao } from "@/lib/modalidades/tipos";
 
@@ -83,8 +83,8 @@ export function BlocosWod({ sessaoId, blocos, ativo, onSalvo }: Props) {
         {blocos.map((b) => {
           const info = TIPOS_BLOCO[b.tipo];
           const r = feitos[b.id];
-          const comResultado = pedeResultado(b.tipo);
-          if (b.tipo === "forca") {
+          const comResultado = blocoPedeResultado(b);
+          if (b.tipo === "forca" && !ehForcaDoWod(b)) {
             return (
               <li key={b.id} className="rounded-xl border border-border bg-card px-3 py-2.5 text-sm">
                 <span className="font-bold">{info.emoji} {info.nome}</span>
@@ -222,9 +222,9 @@ function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: 
         ) : null}
         {campos.includes("tempo") && (!ehForTime || concluido) ? <label className={linha}>Tempo <CampoTempo seg={tempo} onChange={setTempo} /></label> : null}
         {campos.includes("rounds") ? <label className={linha}>{bloco.formato === "death_by" ? "Até qual minuto chegou" : "Rounds completos"} <CampoNumero valor={rounds} min={0} max={1000} onChange={setRounds} onVazio={() => setRounds(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
-        {campos.includes("reps") && (!ehForTime || !concluido) ? <label className={linha}>{bloco.formato === "amrap" ? "Repetições a mais" : ehForTime ? "Repetições feitas até o limite" : "Repetições no total"} <CampoNumero valor={reps} min={0} max={100000} onChange={setReps} onVazio={() => setReps(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
+        {campos.includes("reps") && (!ehForTime || !concluido) ? <label className={linha}>{bloco.tipo === "forca" ? "Repetições com essa carga" : bloco.formato === "amrap" ? "Repetições a mais" : ehForTime ? "Repetições feitas até o limite" : "Repetições no total"} <CampoNumero valor={reps} min={0} max={100000} onChange={setReps} onVazio={() => setReps(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
         {campos.includes("distancia") ? <label className={linha}>Distância (m) <CampoNumero valor={distancia} min={0} max={200000} onChange={setDistancia} onVazio={() => setDistancia(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
-        {campos.includes("carga") ? <label className={linha}>Carga (kg, opcional) <CampoNumero valor={carga} min={0} max={1000} decimal onChange={setCarga} onVazio={() => setCarga(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
+        {campos.includes("carga") ? <label className={linha}>{bloco.tipo === "forca" ? "Maior carga (kg)" : "Carga (kg, opcional)"} <CampoNumero valor={carga} min={0} max={1000} decimal onChange={setCarga} onVazio={() => setCarga(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
         {bloco.formato === "emom" ? (
           <div className="space-y-1">
             <p className="text-xs font-semibold text-fg-muted">Toque nos minutos em que não deu para completar:</p>

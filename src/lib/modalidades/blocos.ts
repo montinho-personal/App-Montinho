@@ -90,6 +90,11 @@ const fmtM = (m: number) => (m >= 1000 ? `${String(m / 1000).replace(".", ",")} 
 /** “AMRAP 12 min”, “EMOM 10 min”, “Tabata 8 × 20 s / 10 s”, “Corrida 1 km”. */
 export function resumoBloco(b: BlocoTreino): string {
   const f = b.formato;
+  if (b.tipo === "forca" && b.movimentos.length) {
+    // Força do WOD: “Back Squat · 5RM · 8 min”.
+    const m = b.movimentos[0];
+    return [b.titulo || m.nome, m.reps, m.carga, b.minutos ? `${b.minutos} min` : null].filter(Boolean).join(" · ");
+  }
   if (b.tipo === "corrida" || b.tipo === "estacao") {
     const m = b.movimentos[0];
     const partes = [b.titulo || m?.nome || TIPOS_BLOCO[b.tipo].nome];

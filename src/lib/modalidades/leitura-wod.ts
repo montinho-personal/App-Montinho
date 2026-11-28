@@ -46,11 +46,11 @@ export function wodDaLeitura(leitura: LeituraWod | null | undefined, itens: Arra
     let tipo = (typeof raw.tipo === "string" && raw.tipo in TIPOS_BLOCO ? raw.tipo : "metcon") as TipoBloco;
     const movs = (Array.isArray(raw.movimentos) ? (raw.movimentos as MovimentoLido[]) : []).slice(0, LIMITES_BLOCOS.maxMovimentos).map((m) => movimento(m, indice)).filter((m): m is MovimentoBloco => !!m);
     let texto = txt(raw.texto, 1500);
-    // Força com séries e carga não cabe no WOD livre: vira texto de técnica, para não perder nada.
-    if (tipo === "forca") {
+    // Força (28/11/2026): fica como Força com os movimentos (o WOD livre anota a maior carga × reps).
+    // Sem movimento lido, vira texto de técnica para não perder nada.
+    if (tipo === "forca" && !movs.length) {
       tipo = "tecnica";
-      const linhas = movs.map((m) => [m.nome, m.reps, m.carga].filter(Boolean).join(" "));
-      texto = [txt(raw.titulo, 80) ?? "Força", ...linhas, texto].filter(Boolean).join("\n").slice(0, 1500);
+      texto = [txt(raw.titulo, 80) ?? "Força", texto].filter(Boolean).join("\n").slice(0, 1500);
     }
     const formato = (typeof raw.formato === "string" && raw.formato in FORMATOS ? raw.formato : null) as Formato | null;
     const b = novoBloco(tipo, blocos, tipo === "metcon" || tipo === "circuito" ? formato ?? (tipo === "metcon" ? "livre" : "circuito") : null);

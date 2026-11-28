@@ -14,6 +14,7 @@ Responda SOMENTE com um JSON válido, sem texto antes ou depois, neste formato:
 Regras:
 - Cada parte do quadro (aquecimento, força/skill, WOD/metcon, volta à calma) é um bloco, na ordem.
 - “AMRAP 12” = formato amrap, minutos 12. “EMOM 10” = emom, minutos 10. “For time (cap 15)” = for_time, time_cap_min 15. “5 rounds for time” = rounds_for_time, rounds 5.
+- Força como “8' to find 5RM back squat” = tipo forca, movimentos [{"nome":"Back Squat","reps":"5RM"}], minutos 8. “Relay”/“Partner” de N minutos = metcon, formato amrap, minutos N. “5' rest” entre os blocos não é bloco.
 - Mantenha o nome do movimento como está escrito (corrija só erros óbvios de digitação). Cargas como “43/29 kg” vão em “carga”.
 - Ignore logos, nomes de pessoas, telefones e o que não é treino.
 - Se não houver treino legível, responda exatamente: {"blocos":[]}`;
