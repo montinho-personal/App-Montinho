@@ -101,13 +101,14 @@ export function treinoDoLivre(exs: ExercicioLivre[]): Array<{ biblioteca_id: str
 
 const kg = (n: number) => `${String(n).replace(".", ",")} kg`;
 /** “Última vez (21/10): 40 kg × 10 · 40 kg × 8” — para lembrar a carga na hora de escolher. */
-export function textoUltimaVez(u: { data: string; series: Array<{ carga_kg: number | null; reps: number | null; tipo: string; blocos?: Array<{ carga: number | null; reps: number | null }> | null }> } | null | undefined): string | null {
+/** `emSegundos`: exercício parado por natureza (prancha, wall sit…), o número anotado é o TEMPO (“1 kg × 60 s”, 04/12/2026). */
+export function textoUltimaVez(u: { data: string; series: Array<{ carga_kg: number | null; reps: number | null; tipo: string; blocos?: Array<{ carga: number | null; reps: number | null }> | null }> } | null | undefined, emSegundos = false): string | null {
   if (!u) return null;
   const ss = u.series.filter((s) => s.tipo !== "aquecimento" && (s.carga_kg != null || s.reps != null)).slice(0, 4);
   if (!ss.length) return null;
   const dia = u.data.slice(0, 10).split("-").reverse().slice(0, 2).join("/");
   // Série em blocos (drop-set, rest-pause…) mostra cada pedaço: “40 kg × 12 → 30 kg × 8” (18/11/2026).
-  const umaSerie = (s: (typeof ss)[number]) => (s.blocos && s.blocos.length > 1 ? `(${textoDosBlocos(s.blocos)})` : s.carga_kg != null && s.reps != null ? `${kg(s.carga_kg)} × ${s.reps}` : s.carga_kg != null ? kg(s.carga_kg) : `${s.reps} reps`);
+  const umaSerie = (s: (typeof ss)[number]) => (s.blocos && s.blocos.length > 1 ? `(${textoDosBlocos(s.blocos)})` : s.carga_kg != null && s.reps != null ? `${kg(s.carga_kg)} × ${s.reps}${emSegundos ? " s" : ""}` : s.carga_kg != null ? kg(s.carga_kg) : emSegundos ? `${s.reps} s` : `${s.reps} reps`);
   return `Última vez (${dia}): ${ss.map(umaSerie).join(" · ")}`;
 }
 

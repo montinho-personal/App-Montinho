@@ -3,6 +3,7 @@
 // anota as séries do aluno — a mesma tela do treino livre, com o aluno da aula no cabeçalho.
 export const dynamic = "force-dynamic";
 
+import { exercicioJaIsometrico } from "@/lib/conquistas/regras";
 import { notFound, redirect } from "next/navigation";
 import { requireTreinadorPage } from "@/lib/auth/session";
 import { getAluno } from "@/lib/db";
@@ -60,7 +61,7 @@ export default async function AulaLivrePage({ params }: { params: Promise<{ id: 
     config: presc(e.prescricao).tecnica_config ?? null,
     bloco: presc(e.prescricao).bloco ?? null,
     observacao: e.observacao_aluno ?? "",
-    ultima: textoUltimaVez(ultimas[e.id]),
+    ultima: textoUltimaVez(ultimas[e.id], exercicioJaIsometrico(e.nome)),
     meta: null,
     series: [...e.series].sort((a, b) => a.serie - b.serie).map((x) => ({ key: x.client_key.replace(/^livre:/, ""), serie: x.serie, tipo: x.tipo, carga: txt(x.carga_kg), reps: x.reps != null ? String(x.reps) : "", salva: true, ...(x.blocos?.length ? { blocos: x.blocos.map((b) => ({ carga: txt(b.carga), reps: b.reps != null ? String(b.reps) : "" })) } : {}) })),
   })));

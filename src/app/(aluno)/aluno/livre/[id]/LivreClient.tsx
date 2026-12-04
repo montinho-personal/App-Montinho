@@ -3,6 +3,8 @@
 // Treino livre em andamento: a pessoa escolhe o exercício na hora, anota as
 // séries (carga × repetições, normal/aquecimento/técnica), a técnica do
 // exercício e uma anotação. Cada série é gravada ao tocar no ✓.
+import { exercicioJaIsometrico } from "@/lib/conquistas/regras";
+import { CronometroSerie } from "@/app/(aluno)/aluno/treino/[treinoId]/CronometroSerie";
 import Link from "next/link";
 import { PADRAO_CARGA_VAZIO, ehMaquina, instrucaoMaquina, instrucaoPadrao, resumoPadrao, rotuloColunaCarga, tipoDePeso, type PadraoCarga, type TipoPeso } from "@/lib/treino/padrao-carga";
 import { RecadosAoVivo } from "@/components/ao-vivo/RecadosAoVivo";
@@ -456,7 +458,7 @@ export function LivreClient({ sessaoId, iniciadoEm, itens, inicial, extra = fals
                   ) : null}
                   <div className="space-y-2">
                     <div className="grid grid-cols-[2rem_1fr_1fr_2.75rem_2.25rem] items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-fg-subtle">
-                      <span>Série</span><span>{rotuloColunaCarga(e.tipoPeso ?? null, e.tipoPeso ? padraoCarga[e.tipoPeso] : null)}</span><span>Reps</span><span className="sr-only">Salvar</span><span className="sr-only">Apagar</span>
+                      <span>Série</span><span>{rotuloColunaCarga(e.tipoPeso ?? null, e.tipoPeso ? padraoCarga[e.tipoPeso] : null)}</span><span>{exercicioJaIsometrico(e.nome) ? "Tempo (s)" : "Reps"}</span><span className="sr-only">Salvar</span><span className="sr-only">Apagar</span>
                     </div>
                     {e.series.map((s) => { const t = tecDaSerie(e, s); return t ? (
                       <SerieEmBlocos
@@ -483,7 +485,7 @@ export function LivreClient({ sessaoId, iniciadoEm, itens, inicial, extra = fals
                         <div className="grid grid-cols-[2rem_1fr_1fr_2.75rem_2.25rem] items-center gap-2">
                           <span className="text-center font-mono text-sm text-fg-muted">{s.tipo === "aquecimento" ? "A" : s.serie}</span>
                           <input inputMode="decimal" value={s.carga} onChange={(ev) => mudarSerie(e.seId, s.key, { carga: ev.target.value, salva: false })} placeholder="kg" aria-label={`Carga da série ${s.serie}`} className="h-11 w-full rounded-lg border border-border bg-bg px-2 text-center text-base tabular-nums" />
-                          <input inputMode="numeric" value={s.reps} onChange={(ev) => mudarSerie(e.seId, s.key, { reps: ev.target.value.replace(/\D/g, "").slice(0, 3), salva: false })} placeholder="reps" aria-label={`Repetições da série ${s.serie}`} className="h-11 w-full rounded-lg border border-border bg-bg px-2 text-center text-base tabular-nums" />
+                          <input inputMode="numeric" value={s.reps} onChange={(ev) => mudarSerie(e.seId, s.key, { reps: ev.target.value.replace(/\D/g, "").slice(0, 3), salva: false })} placeholder={exercicioJaIsometrico(e.nome) ? "seg" : "reps"} aria-label={exercicioJaIsometrico(e.nome) ? `Tempo da série ${s.serie} em segundos` : `Repetições da série ${s.serie}`} className="h-11 w-full rounded-lg border border-border bg-bg px-2 text-center text-base tabular-nums" />
                           <button type="button" onClick={() => void salvarSerie(e, s)} aria-busy={trabalhando.has(s.key)} aria-label={trabalhando.has(s.key) ? "Salvando série" : s.salva ? "Série salva" : "Salvar série"} className={`grid h-11 w-11 place-items-center rounded-lg border ${trabalhando.has(s.key) ? "animate-pulse border-accent bg-accent/20 text-accent" : s.salva ? "border-success bg-success/20 text-success" : "border-accent text-accent"}`}>
                             {trabalhando.has(s.key) ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent border-t-transparent" aria-hidden /> : <Icon name="check" size={18} />}
                           </button>
@@ -491,6 +493,9 @@ export function LivreClient({ sessaoId, iniciadoEm, itens, inicial, extra = fals
                             <Icon name="x" size={16} />
                           </button>
                         </div>
+                        {exercicioJaIsometrico(e.nome) && !s.salva && e.series.find((x) => !x.salva)?.key === s.key ? (
+                          <div className="ml-10"><CronometroSerie alvoSeg={null} onParar={(seg) => mudarSerie(e.seId, s.key, { reps: String(seg), salva: false })} /></div>
+                        ) : null}
                         {tipos.filter((t) => !(e.config && registraEmBlocos(t.id))).length > 1 ? (
                           <div className="ml-10 flex flex-wrap gap-1.5">
                             {tipos.filter((t) => !(e.config && registraEmBlocos(t.id))).map((t) => (

@@ -1,6 +1,7 @@
 // Treino livre (freestyle) do visitante: em andamento ou o resumo do fim.
 export const dynamic = "force-dynamic";
 
+import { exercicioJaIsometrico } from "@/lib/conquistas/regras";
 import { SalvarParaAlunos } from "@/components/treinos-montinho/SalvarParaAlunos";
 import { getPadraoCarga } from "@/lib/data/padrao-carga";
 import { tipoDePeso, ehMaquina } from "@/lib/treino/padrao-carga";
@@ -60,7 +61,7 @@ export default async function TreinoLivrePage({ params }: { params: Promise<{ id
     config: presc(e.prescricao).tecnica_config ?? null,
     bloco: presc(e.prescricao).bloco ?? null,
     observacao: e.observacao_aluno ?? "",
-    ultima: textoUltimaVez(ultimas[e.id]),
+    ultima: textoUltimaVez(ultimas[e.id], exercicioJaIsometrico(e.nome)),
     meta: (() => { const p = (e.prescricao ?? {}) as { series?: number; reps?: string | null }; return p.series ? { series: p.series, reps: p.reps ?? null } : null; })(),
     series: [...e.series].sort((a, b) => a.serie - b.serie).map((x) => ({ key: x.client_key.replace(/^livre:/, ""), serie: x.serie, tipo: x.tipo, carga: txt(x.carga_kg), reps: x.reps != null ? String(x.reps) : "", salva: true, ...(x.blocos?.length ? { blocos: x.blocos.map((b) => ({ carga: txt(b.carga), reps: b.reps != null ? String(b.reps) : "" })) } : {}) })),
   })));

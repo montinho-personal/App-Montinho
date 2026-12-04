@@ -34,6 +34,8 @@ describe("treino livre", () => {
   it("texto da última vez", () => {
     expect(textoUltimaVez({ data: "2026-10-21T10:00:00Z", series: [{ tipo: "aquecimento", carga_kg: 10, reps: 15 }, { tipo: "valida", carga_kg: 42.5, reps: 10 }, { tipo: "valida", carga_kg: null, reps: 12 }] })).toBe("Última vez (21/10): 42,5 kg × 10 · 12 reps");
     expect(textoUltimaVez(null)).toBeNull();
+    // Prancha (04/12/2026): o número é o tempo.
+    expect(textoUltimaVez({ data: "2026-11-23T10:00:00Z", series: [{ tipo: "valida", carga_kg: 1, reps: 60 }, { tipo: "valida", carga_kg: null, reps: 45 }] }, true)).toBe("Última vez (23/11): 1 kg × 60 s · 45 s");
   });
 });
 
