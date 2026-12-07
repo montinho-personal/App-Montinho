@@ -182,6 +182,48 @@ export function estrategiaValida(e: EstrategiaImportada): boolean {
   return !!e.objetivo && (!!e.divisao || e.volume.length > 0);
 }
 
+/** Primeiro número de um valor (“4”, 4, “4 semanas”); null se não houver. */
+function numeroDe(v: unknown): number | null {
+  if (typeof v === "number") return Number.isFinite(v) ? Math.round(v) : null;
+  if (typeof v === "string") {
+    const m = /\d+/.exec(v);
+    return m ? Number(m[0]) : null;
+  }
+  return null;
+}
+
+/** Corta o texto no limite sem quebrar palavra no meio. */
+function cortar(texto: string, max: number): string {
+  if (texto.length <= max) return texto;
+  const corte = texto.slice(0, max);
+  const espaco = corte.lastIndexOf(" ");
+  return (espaco > max * 0.6 ? corte.slice(0, espaco) : corte).replace(/[\s,;:—–-]+$/, "");
+}
+
+/**
+ * Fases do arquivo do Strategy, aceitando as variações do formato (07/12/2026,
+ * caso do Montinho: o “Colar do Strategy” recusava “fases.0.nome”): nome em
+ * `nome`/`titulo`/`fase`/`rotulo`, longo demais é cortado (máx. 80), número
+ * ausente vira a posição, semanas em texto (“4 semanas”) viram número e fora
+ * de 1–52 ficam vazias. Fase sem nome sai.
+ */
+export function fasesDoArquivo(bruto: unknown): Fase[] {
+  if (!Array.isArray(bruto)) return [];
+  const fases: Fase[] = [];
+  bruto.forEach((f, i) => {
+    const o = (f && typeof f === "object" ? f : { nome: f }) as Record<string, unknown>;
+    const nomeBruto = [o.nome, o.titulo, o.fase, o.rotulo, o.label].find((v) => typeof v === "string" && v.trim()) as string | undefined;
+    if (!nomeBruto) return;
+    const nome = cortar(nomeBruto.replace(/\s+/g, " ").trim(), 80);
+    const n = numeroDe(o.numero);
+    const numero = n != null && n >= 1 && n <= 20 ? n : Math.min(i + 1, 20);
+    const s = numeroDe(o.semanas ?? o.duracao ?? o.duracaoSemanas);
+    if (fases.some((x) => x.numero === numero)) return;
+    fases.push({ numero, nome, semanas: s != null && s >= 1 && s <= 52 ? s : null });
+  });
+  return fases.sort((a, b) => a.numero - b.numero).slice(0, 12);
+}
+
 /**
  * Arquivo do Montinho Strategy (“Enviar para o app Montinho”): já vem
  * estruturado — só confere o formato e liga os rótulos aos grupos do app.
@@ -195,6 +237,7 @@ export function lerArquivoStrategy(dados: unknown): EstrategiaImportada | null {
   return {
     ...(e as unknown as EstrategiaImportada),
     versao: 1,
+    fases: fasesDoArquivo(e.fases),
     volume: vol
       .filter((v) => typeof v.rotulo === "string" && Number.isFinite(Number(v.series)))
       .map((v) => {

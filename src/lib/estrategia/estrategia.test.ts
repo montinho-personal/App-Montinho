@@ -118,6 +118,19 @@ describe("arquivo do Montinho Strategy (.montinho.json) e faixas", () => {
     expect(lerArquivoStrategy({ formato: "outro" })).toBeNull();
     expect(lerArquivoStrategy(null)).toBeNull();
   });
+  it("aceita fases com nome longo, sem nome no campo de sempre ou semanas em texto", async () => {
+    const { lerArquivoStrategy, fasesDoArquivo } = await import("./ler");
+    const longo = "Adaptação: reaprender os movimentos, criar base de força e acostumar as articulações com a rotina nova";
+    const x = lerArquivoStrategy({ ...arquivo, estrategia: { ...arquivo.estrategia, fases: [{ numero: 1, nome: longo, semanas: 4 }, { titulo: "Intensificação", semanas: "6 semanas" }, { numero: 3, nome: null }, "Consolidação"] } })!;
+    const { estrategiaSchema } = await import("@/lib/validacao/schemas");
+    expect(estrategiaSchema.safeParse(x).success).toBe(true);
+    expect(x.fases.map((f) => f.numero)).toEqual([1, 2, 4]);
+    expect(x.fases[0].nome.length).toBeLessThanOrEqual(80);
+    expect(x.fases[0].nome.startsWith("Adaptação: reaprender")).toBe(true);
+    expect(x.fases[1]).toEqual({ numero: 2, nome: "Intensificação", semanas: 6 });
+    expect(x.fases[2]).toEqual({ numero: 4, nome: "Consolidação", semanas: null });
+    expect(fasesDoArquivo(undefined)).toEqual([]);
+  });
   it("faixa vira meta mín–máx e é repartida entre os dias", async () => {
     const { lerArquivoStrategy } = await import("./ler");
     const x = lerArquivoStrategy(arquivo)!;
