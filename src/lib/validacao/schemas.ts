@@ -88,7 +88,12 @@ export const blocoTreinoSchema = z.object({
   trabalho_seg: numBloco(3600),
   descanso_seg: numBloco(3600),
   esquema: textoOpcional(60),
-  movimentos: z.array(movimentoBlocoSchema).max(20).default([]),
+  // Movimento adicionado e deixado sem nome é ignorado (10/12/2026: o “+ Movimento”
+  // vazio travava o “Começar o WOD” com “movimentos.0.nome”).
+  movimentos: z.preprocess(
+    (v) => (Array.isArray(v) ? v.filter((m) => !(m && typeof m === "object" && !String((m as { nome?: unknown }).nome ?? "").trim())) : v),
+    z.array(movimentoBlocoSchema).max(20).default([])
+  ),
   texto: textoOpcional(1500),
   benchmark: z.string().trim().max(60).regex(/^[\p{L}\p{N} '’.,&\/()+#-]*$/u).nullable().optional(),
 });
