@@ -67,6 +67,8 @@ import { exerciciosForaDoPadrao } from "@/lib/prescricoes/regras";
 import { paraTreinoInput } from "@/lib/prescricoes/converter";
 import { avaliacaoEmDestaque, resumoDaAvaliacao } from "@/lib/medidas/resumo-avaliacao";
 import { PainelAvaliacao } from "@/components/medidas/PainelAvaliacao";
+import { AtivarOlharDeAguia } from "@/components/conquistas/AtivarOlharDeAguia";
+import { listarConquistas } from "@/lib/data/conquistas";
 
 type PageProps = { params: Promise<{ id: string }>; searchParams: Promise<{ dias?: string }> };
 
@@ -103,6 +105,8 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
   const tituloExtra = Object.fromEntries(extrasAluno.map((x) => [x.id, x.titulo]));
   const hojeLocal = dataLocal(new Date());
   const mobAluno = await mobilidadeDoAlunoPersonal(aluno.id).catch(() => null);
+  // Olhar de Águia: o personal marca aqui, na ficha, quando recebe o vídeo de execução pelo WhatsApp.
+  const temOlharDeAguia = (await listarConquistas(aluno.id, { limite: 1000 }).catch(() => [])).some((c) => c.codigo === "olhar_de_aguia");
   const cardioAluno = await cardioDoAluno(aluno.id, aderencia.semanas.filter((w) => w.pausada).map((w) => w.inicio)).catch(() => null);
   // Mesmos alertas do painel inicial, agora também na ficha (topo da aba Evolução).
   const seteDiasAtras = somarDias(hojeLocal, -6);
@@ -221,6 +225,8 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
                   </Link>
                 );
               })()}
+              {/* Vídeo de execução recebido no WhatsApp → troféu Olhar de Águia (11/12/2026, pedido do Montinho). */}
+              <AtivarOlharDeAguia alunoId={id} ativo={temOlharDeAguia} />
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
                 <Link href={`/treinador/alunos/${id}/conquistas`} className={ATALHO}>
                   <span aria-hidden className="text-lg">🏆</span>

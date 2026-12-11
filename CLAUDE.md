@@ -238,6 +238,8 @@ App web do **Montinho Personal Trainer**: app do aluno (mobile-first) + painel d
 
 - Movimento vazio no WOD (10/12/2026, caso de aluno: o “＋ Movimento” deixado em branco travava o “▶ Começar o WOD” com “Dados inválidos: blocos.0.movimentos.0.nome”): `blocoTreinoSchema.movimentos` (`src/lib/validacao/schemas.ts`) ignora movimento sem nome antes de validar — vale para o WOD livre, o WOD do dia e o montador.
 
+- Olhar de Águia na FICHA do aluno (11/12/2026, pedido do Montinho: “precisa ter um lugar claro na página de cada aluno”): o cartão `AtivarOlharDeAguia` (antes só na sala de troféus) agora fica também na ficha `/treinador/alunos/[id]`, logo abaixo de “📋 Treinos feitos e anotações” — “Ativar Olhar de Águia (vídeo recebido no WhatsApp)”; ativado, mostra “🦅 Olhar de Águia já ativado”.
+
 ## Ao editar
 - **Teste diário às 4h00 (Brasília)** (26/11/2026, pedido do Montinho): tarefa agendada “Teste diário do App Montinho (4h)” abre uma sessão nova todo dia, simula um treino completo no modo demonstração (celular pequeno e Pixel 7), chama especialistas (QA mobile, auditor de contas, educação física, UX, segurança), roda os testes, corrige só erros pequenos e confirmados pelo fluxo deste arquivo e manda um relatório simples no celular. Nunca mexe no banco de produção nem em regras de troféu/ranking/prescrição; o que depende de decisão vai no relatório.
 - **Regra do Montinho (26/11/2026) para TODA mudança no site:** abrir o site no navegador; testar os botões e as funcionalidades mexidas; verificar a versão mobile (tela pequena e celular comum); rodar os testes automatizados (`npm run lint && npm run typecheck && npm test`); identificar os erros e corrigi-los; repetir os testes depois das correções.
