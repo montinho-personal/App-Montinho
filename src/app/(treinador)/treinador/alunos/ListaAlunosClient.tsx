@@ -106,12 +106,12 @@ export function ListaAlunosClient({ alunos }: { alunos: LinhaAluno[] }) {
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <span className="truncate text-sm font-semibold">{a.nome}</span>
-                      <AlunoStatusPill status={a.status as AlunoStatus} />
+                      <AlunoStatusPill status={a.status as AlunoStatus} vencido={a.dias !== null && a.dias < 0} />
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-fg-subtle">
                       <span>{a.ultimoTreino ? `Último treino ${a.ultimoTexto}` : "Ainda não treinou"}</span>
                       {ordem === "novos" || ordem === "antigos" ? <span>· desde {a.inicio ? a.inicio.slice(0, 10).split("-").reverse().join("/") : "—"}</span> : null}
-                      {ordem === "vence" || (a.dias !== null && a.dias <= 7) ? <span className={a.dias !== null && a.dias < 0 ? "text-red" : a.dias !== null && a.dias <= 7 ? "text-gold" : ""}>· {a.acessoTexto}</span> : null}
+                      {ordem === "vence" || (a.dias !== null && a.dias <= 7) ? <span className={a.dias !== null && a.dias < 0 ? "text-red" : a.dias !== null && a.dias <= 7 ? "text-gold" : ""}>· {a.acessoTexto.replace(/^acesso vencido /, "")}</span> : null}
                     </div>
                   </div>
                   <span aria-hidden className="text-fg-subtle">→</span>

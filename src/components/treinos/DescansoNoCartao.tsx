@@ -11,10 +11,11 @@ export function DescansoNoCartao({ fim, pausadoSeg, onPular }: { fim: number; pa
   }, []);
   const resta = pausadoSeg ?? Math.max(0, Math.ceil((fim - agora) / 1000));
   if (!resta) return null;
+  // Uma linha discreta: o relógio de verdade é o flutuante, embaixo da tela (26/12/2026: eram dois relógios iguais).
   return (
-    <div role="status" className="flex items-center justify-between gap-3 rounded-lg border border-accent/50 bg-accent/10 px-4 py-2.5">
-      <span className="text-sm font-bold">⏱ Descanso: <span className="font-mono tabular-nums text-accent">{Math.floor(resta / 60)}:{String(resta % 60).padStart(2, "0")}</span>{pausadoSeg != null ? <span className="text-xs font-semibold text-fg-muted"> · pausado</span> : null}</span>
-      <button type="button" onClick={onPular} className="alvo rounded-md px-2 text-xs font-semibold text-fg-muted underline-offset-2 hover:underline">Pular descanso</button>
-    </div>
+    <p role="status" className="flex items-center justify-between gap-3 px-1 text-xs text-fg-muted">
+      <span>⏱ Descansando: <span className="font-mono tabular-nums font-semibold text-fg">{Math.floor(resta / 60)}:{String(resta % 60).padStart(2, "0")}</span>{pausadoSeg != null ? " · pausado" : ""}</span>
+      <button type="button" onClick={onPular} className="alvo rounded-md px-2 font-semibold underline underline-offset-2">Pular</button>
+    </p>
   );
 }

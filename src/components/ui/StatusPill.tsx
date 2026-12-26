@@ -17,7 +17,9 @@ const ALUNO_TONE: Record<AlunoStatus, React.ComponentProps<typeof Badge>["tone"]
   arquivado: "neutral",
 };
 
-export function AlunoStatusPill({ status }: { status: AlunoStatus }) {
+/** `vencido`: aluno “ativo” com o acesso vencido mostra um selo só (26/12/2026: “Ativo” ao lado de “acesso vencido” confundia). */
+export function AlunoStatusPill({ status, vencido = false }: { status: AlunoStatus; vencido?: boolean }) {
+  if (vencido && status === "ativo") return <Badge tone="red">Acesso vencido</Badge>;
   return <Badge tone={ALUNO_TONE[status]}>{ALUNO_LABEL[status]}</Badge>;
 }
 

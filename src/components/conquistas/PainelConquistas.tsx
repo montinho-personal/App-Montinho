@@ -55,7 +55,7 @@ export function PainelConquistas({ r }: { r: ResumoConquistas }) {
       <div className="grid grid-cols-3 gap-2">
         <Bloco href="#ao-alcance" emoji="🎯" valor={String(r.aoAlcance)} rotulo={r.aoAlcance === 1 ? "pode ganhar logo" : "podem sair logo"} destaque={r.aoAlcance > 0} />
         <Bloco href="#carimbos" emoji="🎟️" valor={String(r.carimbos)} rotulo={r.carimbos === 1 ? "carimbo" : "carimbos"} />
-        <Bloco href="/aluno/jornada" emoji="🔥" valor={String(r.semanasSeguidas)} rotulo={r.semanasSeguidas === 1 ? "semana seguida" : "semanas seguidas"} />
+        <Bloco href="/aluno/jornada" emoji="🔥" valor={r.semanasSeguidas ? String(r.semanasSeguidas) : "🔥"} rotulo={r.semanasSeguidas === 0 ? "feche a semana e comece a sequência" : r.semanasSeguidas === 1 ? "semana seguida" : "semanas seguidas"} />
         <Bloco href={r.recordes ? "#recordes" : "/aluno/evolucao"} emoji="⚡" valor={String(r.recordes)} rotulo={r.recordes === 1 ? "recorde pessoal" : "recordes pessoais"} />
         <Bloco href="/aluno/cardio" emoji="❤️‍🔥" valor={r.cardios != null ? String(r.cardios) : "—"} rotulo={r.cardios === 1 ? "cardio" : "cardios"} />
         <Bloco href="/aluno/ranking" emoji="🥇" valor="Ver" rotulo="sua posição no ranking" />

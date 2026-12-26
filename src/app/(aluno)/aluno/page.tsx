@@ -127,6 +127,8 @@ export default async function AlunoHomePage() {
   ]);
   if (!aluno) return null;
   const [aderencia, { atual: vitoria }, album] = await Promise.all([aderenciaDoAluno(aluno), vitoriasDoAluno(aluno, 0), albumParaAluno(aluno, conquistas)]);
+  // O extra só abre com a semana cumprida: o cartão do Início diz quanto falta (antes convidava e a tela Treinar dizia “bloqueado”).
+  const faltaParaExtra = aderencia.semanaAtual?.meta ? Math.max(0, aderencia.semanaAtual.meta - aderencia.semanaAtual.pontos) : 0;
   // Montinho Cardio: só aparece aqui para quem tem cardio prescrito.
   const cardio = await cardioDoAluno(alunoId, aderencia.semanas.filter((w) => w.pausada).map((w) => w.inicio)).catch(() => null);
   const cardioPendentes = cardio ? pendentesHoje(cardio.prescricoes, cardio.feitos, dataLocal(new Date())) : [];
@@ -338,8 +340,8 @@ export default async function AlunoHomePage() {
           <Card className="hover:border-accent/40 transition-colors">
             <CardBody className="flex items-center gap-3 py-3">
               <div className="flex-1">
-                <p className="font-semibold text-sm">Quero fazer um treino extra</p>
-                <p className="text-xs text-fg-subtle">Está com disposição para treinar mais hoje? Veja se existe uma sessão extra liberada para você.</p>
+                <p className="font-semibold text-sm">{faltaParaExtra ? "Treino extra: libera ao fechar a semana" : "Quero fazer um treino extra"}</p>
+                <p className="text-xs text-fg-subtle">{faltaParaExtra ? `Falta${faltaParaExtra > 1 ? "m" : ""} ${faltaParaExtra} ${faltaParaExtra > 1 ? "treinos" : "treino"} do seu protocolo nesta semana. Depois disso, o extra abre aqui.` : "Está com disposição para treinar mais hoje? Veja se existe uma sessão extra liberada para você."}</p>
               </div>
               <Icon name="chevron" className="text-fg-subtle" />
             </CardBody>

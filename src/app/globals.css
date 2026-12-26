@@ -402,3 +402,11 @@ body.folha-tecnica-aberta .pilha-toasts { display: none !important; }
 
 /* Início do aluno em seções: a seção sem nenhum cartão dentro não aparece (nem o título). */
 .secao-inicio:not(:has(> div > *)) { display: none; }
+
+/* Modo foco no treino (26/12/2026): no celular, some o topo e o menu de baixo; o
+   relógio de descanso e o “Começar” descem para o lugar do menu. */
+@media (max-width: 767px) {
+  body.treino-foco .barra-abas,
+  body.treino-foco .topo-aluno { display: none !important; }
+  body.treino-foco .flutua-treino { bottom: calc(0.75rem + env(safe-area-inset-bottom) + var(--vv-fundo, 0px)) !important; }
+}

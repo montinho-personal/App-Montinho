@@ -57,7 +57,7 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
   const avisoFeriado = fer && fer.dia <= somarDias(hoje, 4) ? `${fer.feriado.emoji} ${fer.dia === hoje ? "Hoje" : `Dia ${fer.dia.slice(8, 10)}/${fer.dia.slice(5, 7)}`} é ${fer.feriado.nome}: treinar vale troféu especial com o nome do feriado!` : null;
   return (
     <div className="min-h-screen bg-bg flex flex-col">
-      <header className="relative bg-[linear-gradient(180deg,#161616_0%,#0a0a0a_100%)]">
+      <header className="topo-aluno relative bg-[linear-gradient(180deg,#161616_0%,#0a0a0a_100%)]">
         <div className="relative max-w-md mx-auto flex items-center justify-between gap-3 px-4 py-2.5">
           <Link href="/aluno" aria-label="Ir para o início" className="rounded-md">
             <BrandLockup priority />

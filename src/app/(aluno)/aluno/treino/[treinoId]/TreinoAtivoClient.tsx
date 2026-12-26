@@ -348,6 +348,14 @@ export function TreinoAtivoClient({ treino, exercicios: exerciciosPlano, ultimas
   const [tempoOutro, setTempoOutro] = useState("");
   // “🎲 Livre” no tempo de hoje: em vez da ficha, um treino livre (sem tempo fixo).
   const [livreHoje, setLivreHoje] = useState(false);
+  const [ajusteAberto, setAjusteAberto] = useState(false);
+  // Modo foco (26/12/2026): durante o treino, o celular esconde o topo e o menu de baixo.
+  const emFoco = !presencial && sessao?.status === "em_andamento";
+  useEffect(() => {
+    if (!emFoco) return;
+    document.body.classList.add("treino-foco");
+    return () => document.body.classList.remove("treino-foco");
+  }, [emFoco]);
   const [abrindoLivre, setAbrindoLivre] = useState(false);
   async function comecarLivre() {
     if (trava.travado) return trava.abrir();
@@ -1438,6 +1446,12 @@ export function TreinoAtivoClient({ treino, exercicios: exerciciosPlano, ultimas
                 <p className="text-xs text-fg-muted">Liberado pelas regras do {BRAND.name}. Fica registrado separado e não conta na meta semanal.</p>
               </div>
             ) : (
+              !ajusteAberto && !tempoDisp && !tempoOutro && !livreHoje ? (
+              <button type="button" onClick={() => setAjusteAberto(true)} className="touch flex w-full items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm font-semibold text-fg-muted">
+                <span>⏱ Pouco tempo hoje? Ajustar o treino{!presencial ? " · 🎲 Livre" : ""}</span>
+                <span aria-hidden>▾</span>
+              </button>
+              ) : (
               <fieldset className="space-y-2">
                 <legend className="text-sm font-semibold">
                   Quanto tempo você tem hoje? <span className="font-normal text-fg-subtle">(opcional · completo ≈ {completoMin} min)</span>
@@ -1504,13 +1518,19 @@ export function TreinoAtivoClient({ treino, exercicios: exerciciosPlano, ultimas
                   </div>
                 ) : null}
               </fieldset>
+              )
             )}
             {!presencial ? (
-              <p className="rounded-lg border border-border bg-bg/40 px-3 py-2 text-xs text-fg-muted">
-                📶 <span className="font-semibold text-fg">Academia sem sinal?</span> Comece o treino com internet (é só um instante). Depois, pode marcar tudo mesmo sem conexão: fica guardado no celular e vai sozinho quando a internet voltar.
+              <p className="text-xs text-fg-muted">
+                📶 <span className="font-semibold text-fg">Academia sem sinal?</span> Comece com internet (é só um instante). Depois pode marcar tudo sem conexão: fica guardado no celular e vai sozinho quando a internet voltar.
               </p>
             ) : null}
-            {presencial?.previa ? null : bloqueado ? (
+          </CardBody>
+        </Card>
+        {/* “Começar” sempre à vista, preso embaixo da tela (26/12/2026: ficava 2 telas abaixo no celular pequeno). */}
+        {presencial?.previa ? null : (
+          <div className={`flutua-treino fixed inset-x-3 z-[45] mx-auto max-w-xl drop-shadow-2xl ${presencial ? "bottom-[calc(0.75rem+var(--vv-fundo,0px))]" : "bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--vv-fundo,0px))] md:bottom-4"}`}>
+            {bloqueado ? (
               <Button variant="secondary" size="lg" className="w-full touch" loading={iniciando} onClick={() => { setTempoDisp(null); setTempoOutro(""); void iniciar(); }}>
                 <Icon name="play" /> Fazer o treino completo mesmo assim
               </Button>
@@ -1519,8 +1539,8 @@ export function TreinoAtivoClient({ treino, exercicios: exerciciosPlano, ultimas
                 <Icon name="play" /> {extra ? "Começar treino extra" : possivel?.status === "reduzido" ? `Começar versão de ${Math.round(possivel.estimadoSeg / 60)} min` : "Começar treino"}
               </Button>
             )}
-          </CardBody>
-        </Card>
+          </div>
+        )}
         {treino.blocos?.length ? <BlocosWod sessaoId="" blocos={treino.blocos} ativo={false} /> : null}
         <ol className="space-y-2" aria-label="Exercícios deste treino">
           {exercicios.map((e, i) => {
@@ -1558,6 +1578,7 @@ export function TreinoAtivoClient({ treino, exercicios: exerciciosPlano, ultimas
           })}
         </ol>
         {vendoVideo?.video ? <VideoTelaCheia source={vendoVideo.video} titulo={vendoVideo.nome} onFechar={() => setVendoVideo(null)} /> : null}
+        {presencial?.previa ? null : <div className="h-16" aria-hidden />}
       </div>
     );
   }
@@ -1647,7 +1668,7 @@ export function TreinoAtivoClient({ treino, exercicios: exerciciosPlano, ultimas
       {timer ? (
         // Flutua na parte de baixo da tela (perto do polegar), acima do menu do
         // aluno: dá para ver e ajustar o descanso sem rolar a página para cima.
-        <div className={`fixed inset-x-3 z-[45] mx-auto max-w-xl drop-shadow-2xl ${presencial ? "bottom-[calc(0.75rem+var(--vv-fundo,0px))]" : "bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--vv-fundo,0px))] md:bottom-4"}`}>
+        <div className={`flutua-treino fixed inset-x-3 z-[45] mx-auto max-w-xl drop-shadow-2xl ${presencial ? "bottom-[calc(0.75rem+var(--vv-fundo,0px))]" : "bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--vv-fundo,0px))] md:bottom-4"}`}>
           <RestTimer key={timer.key} duracaoSeg={timer.seg} autoStart onComplete={() => { setTimer(null); setSugestaoDescanso(null); }} onDismiss={() => { setTimer(null); setSugestaoDescanso(null); }}
             // −15/+15 e pausa também no descanso de dentro do cartão (pedido do Montinho, 04/11/2026).
             onMudar={({ fim, restantes }) => setTimer((t) => (t ? { ...t, fim: fim ?? new Date().getTime() + restantes * 1000, pausadoSeg: fim ? undefined : restantes } : t))}
@@ -1975,12 +1996,27 @@ export function TreinoAtivoClient({ treino, exercicios: exerciciosPlano, ultimas
                             </div>
                             <button
                               type="button"
-                              onClick={() => concluirSerie(se.id, i, ex)}
-                              aria-label={s.concluida ? `Concluir série ${s.serie} novamente (já registrada${s.sincronizada ? "" : ", aguardando sincronização"})` : `Concluir série ${s.serie}`}
-                              className={`h-11 w-11 rounded-md flex items-center justify-center border transition-colors ${s.concluida ? (s.sincronizada ? "bg-success text-bg border-success" : "bg-warning/80 text-bg border-warning") : "bg-accent text-bg border-accent hover:bg-accent-hover"}`}
+                              onClick={() => { if (s.concluida && s.sincronizada) return; concluirSerie(se.id, i, ex); }}
+                              aria-label={s.concluida ? (s.sincronizada ? `Série ${s.serie} feita e salva` : `Concluir série ${s.serie} novamente (aguardando sincronização)`) : `Concluir série ${s.serie}`}
+                              className={`h-11 w-11 rounded-md flex items-center justify-center border-2 transition-colors ${s.concluida ? (s.sincronizada ? "bg-success text-bg border-success" : "bg-warning/80 text-bg border-warning") : "bg-transparent text-accent border-accent hover:bg-accent/15"}`}
                             >
                               <Icon name="check" size={18} />
                             </button>
+                            {!s.concluida && !outro && !ehPorTempo(ex) && lista.findIndex((x) => !x.concluida) === i ? (() => {
+                              const num = (t?: string | null) => { const n = Number(String(t ?? "").replace(",", ".")); return Number.isFinite(n) ? n : 0; };
+                              const base = num(s.carga.trim() || s.sugCarga || (ref?.carga_kg != null ? String(ref.carga_kg) : ""));
+                              const anterior = lista.slice(0, i).reverse().find((x) => x.concluida && !x.blocos?.length && x.tipo === s.tipo && x.reps.trim());
+                              const por = (kg: number) => atualizar(se.id, i, { carga: String(Math.max(0, Math.round(kg * 100) / 100)).replace(".", ","), concluida: false, sincronizada: false });
+                              return (
+                                <div className="col-span-full -mt-1 flex flex-wrap items-center gap-1" role="group" aria-label={`Atalhos da série ${s.serie}`}>
+                                  <button type="button" onClick={() => por(base - 2.5)} disabled={base < 2.5} className="touch rounded-full border border-border px-2.5 text-xs font-semibold text-fg-muted disabled:opacity-40">− 2,5 kg</button>
+                                  <button type="button" onClick={() => por(base + 2.5)} className="touch rounded-full border border-border px-2.5 text-xs font-semibold text-fg-muted">+ 2,5 kg</button>
+                                  {anterior ? (
+                                    <button type="button" onClick={() => atualizar(se.id, i, { carga: anterior.carga, reps: anterior.reps, concluida: false, sincronizada: false })} className="touch rounded-full border border-border px-2.5 text-xs font-semibold text-fg-muted">↻ Igual à anterior</button>
+                                  ) : null}
+                                </div>
+                              );
+                            })() : null}
                             {ehExtraAberta(se.id, s) && !ehExercicioExtra(se) ? (
                               <button type="button" onClick={() => removerSerieExtra(se.id, i)} className="col-span-full -mt-1 justify-self-end text-xs font-semibold text-fg-muted underline underline-offset-2 hover:text-fg">
                                 ✕ Tirar a série extra {s.serie}

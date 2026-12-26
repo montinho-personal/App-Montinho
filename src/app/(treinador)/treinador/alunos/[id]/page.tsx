@@ -169,7 +169,7 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
           <div className="flex-1">
             <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-2xl font-bold">{aluno.profile?.nome}</h1>
-              <AlunoStatusPill status={aluno.status} />
+              <AlunoStatusPill status={aluno.status} vencido={diasAcesso !== null && diasAcesso < 0} />
             </div>
             <p className="text-sm text-fg-muted mt-2">{aluno.objetivo}</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
