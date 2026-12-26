@@ -410,3 +410,25 @@ body.folha-tecnica-aberta .pilha-toasts { display: none !important; }
   body.treino-foco .topo-aluno { display: none !important; }
   body.treino-foco .flutua-treino { bottom: calc(0.75rem + env(safe-area-inset-bottom) + var(--vv-fundo, 0px)) !important; }
 }
+
+/* Letras e toques no celular (26/12/2026, análise de experiência): dentro do app (aluno e painel),
+   nenhuma letra fica abaixo de 11–12 px e todo botão tem pelo menos 44 × 44 px de área de toque.
+   A área extra é invisível (::after), então o desenho das telas não muda. Relatórios A4 ficam fora. */
+@media (max-width: 767px) {
+  .app-toque :is(.text-\[8px\], .text-\[9px\], .text-\[9\.5px\]) { font-size: 11px; }
+  .app-toque :is(.text-\[10px\], .text-\[10\.5px\]) { font-size: 11.5px; }
+  .app-toque .text-\[11px\] { font-size: 12px; }
+}
+@layer base {
+  @media (max-width: 767px) and (pointer: coarse) {
+    .app-toque :is(button, summary, [role="button"], a.alvo, a.touch):not(.absolute, .fixed, .sticky) { position: relative; }
+    .app-toque :is(button, summary, [role="button"], a.alvo, a.touch)::after {
+      content: "";
+      position: absolute;
+      top: min(0px, calc((100% - 44px) / 2));
+      bottom: min(0px, calc((100% - 44px) / 2));
+      left: min(0px, calc((100% - 44px) / 2));
+      right: min(0px, calc((100% - 44px) / 2));
+    }
+  }
+}

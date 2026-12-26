@@ -40,7 +40,7 @@ export default async function TreinadorLayout({ children }: { children: React.Re
   return (
     // Celular: blocos empilhados (barra fixa + espaçador + conteúdo), rolagem só da página.
     // Computador: menu lateral fixo + conteúdo. Sem área de rolagem aninhada (travava no celular).
-    <div className="min-h-screen bg-bg md:flex">
+    <div className="app-toque min-h-screen bg-bg md:flex">
       <Sidebar items={[...NAV]} usuario={{ nome: sessao.nome }} />
       <main id="conteudo" className="min-w-0 overflow-x-clip md:flex-1">
         <div className="max-w-7xl mx-auto px-4 md:px-8 py-6 md:py-8">{children}</div>
