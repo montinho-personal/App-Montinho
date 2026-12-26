@@ -67,6 +67,7 @@ import { exerciciosForaDoPadrao } from "@/lib/prescricoes/regras";
 import { paraTreinoInput } from "@/lib/prescricoes/converter";
 import { avaliacaoEmDestaque, resumoDaAvaliacao } from "@/lib/medidas/resumo-avaliacao";
 import { PainelAvaliacao } from "@/components/medidas/PainelAvaliacao";
+import { linkWhatsApp } from "@/lib/acesso/mensagem";
 import { AtivarOlharDeAguia } from "@/components/conquistas/AtivarOlharDeAguia";
 import { listarConquistas } from "@/lib/data/conquistas";
 
@@ -157,6 +158,8 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
   const avResumo = avDestaque ? resumoDaAvaliacao(evolucao as Evolucao[], avDestaque.id, aluno.altura_cm ?? null) : null;
   const a = anamnese as Anamnese | null;
 
+  // WhatsApp direto do topo da ficha (26/12/2026): conversa aberta já com o primeiro nome.
+  const zap = aluno.telefone ? linkWhatsApp(aluno.telefone, `Oi, ${(aluno.profile?.nome ?? "").split(" ")[0]}! `) : "";
   return (
     <div className="space-y-6">
       <Link href="/treinador/alunos" className="text-fg-muted text-sm hover:text-fg inline-flex min-h-6 items-center gap-1">
@@ -164,20 +167,17 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
       </Link>
 
       <Card className="bg-grain-strong border-accent/20">
-        <CardBody className="flex flex-col md:flex-row gap-6">
-          <Avatar nome={aluno.profile?.nome ?? "?"} url={aluno.profile?.avatar_url} size={88} className="text-2xl" />
+        <CardBody className="flex flex-col md:flex-row gap-3 md:gap-6">
+          <Avatar nome={aluno.profile?.nome ?? "?"} url={aluno.profile?.avatar_url} size={88} className="hidden text-2xl md:grid" />
           <div className="flex-1">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl font-bold">{aluno.profile?.nome}</h1>
-              <AlunoStatusPill status={aluno.status} vencido={diasAcesso !== null && diasAcesso < 0} />
+            <div className="flex items-center gap-3">
+              <Avatar nome={aluno.profile?.nome ?? "?"} url={aluno.profile?.avatar_url} size={52} className="shrink-0 text-base md:hidden" />
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                <h1 className="text-xl font-bold leading-tight md:text-2xl">{aluno.profile?.nome}</h1>
+                <AlunoStatusPill status={aluno.status} vencido={diasAcesso !== null && diasAcesso < 0} />
+              </div>
             </div>
             <p className="text-sm text-fg-muted mt-2">{aluno.objetivo}</p>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-5">
-              <Field label="Último treino" value={tempoRelativo(sessoes[0]?.finalizado_em ?? sessoes[0]?.iniciado_em ?? aluno.ultimo_treino_em)} />
-              <Field label="Protocolo" value={plano.programa ? `${plano.programa.nome} (v${plano.programa.versao})` : "sem programa"} />
-              <Field label="Início" value={dataBR(aluno.data_inicio)} />
-              <Field label="Acesso até" value={dataBR(aluno.acesso_ate)} hint={diasAcesso !== null ? (diasAcesso < 0 ? `vencido há ${Math.abs(diasAcesso)}d` : diasAcesso === 0 ? "último dia" : `${diasAcesso}d restantes`) : undefined} tone={diasAcesso !== null && diasAcesso < 0 ? "red" : diasAcesso !== null && diasAcesso <= 7 ? "gold" : "neutral"} />
-            </div>
             {/* Restrições logo no topo (20/11/2026, auditoria): é a 1ª coisa a lembrar antes de montar ou dar aula. */}
             {a?.lesoes || a?.dores_atuais || aluno.observacoes ? (
               <div className="mt-4 rounded-xl border border-gold/30 bg-gold/5 px-3 py-2.5">
@@ -187,6 +187,42 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
                 {aluno.observacoes ? <p className="text-sm text-fg-muted">{aluno.observacoes}</p> : null}
               </div>
             ) : null}
+            {/* Ações: as duas principais em destaque e atalhos com ícone (fácil de achar no celular). */}
+            <div className="mt-5 space-y-2">
+              <div className={`grid gap-2 ${zap ? "grid-cols-2" : ""}`}>
+              <Link href={`/treinador/alunos/${id}/aula`} className="touch flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-3 text-center font-bold text-bg hover:bg-accent-hover">
+                <span aria-hidden className="text-xl">👥</span>
+                <span className="text-sm">Dar aula agora</span>
+              </Link>
+              {zap ? (
+                <a href={zap} target="_blank" rel="noopener noreferrer" className="touch flex items-center justify-center gap-2 rounded-xl border border-success/60 bg-success/10 px-3 py-3 text-center text-sm font-bold">
+                  <span aria-hidden className="text-xl">💬</span> WhatsApp
+                </a>
+              ) : null}
+              </div>
+              {/* Montar/revisar o treino: duas portas, musculação e cardio. */}
+              <AbasTreinoCardio alunoId={id} resumoCardio={resumoDoCardio(cardioAluno)} />
+            </div>
+          </div>
+        </CardBody>
+      </Card>
+
+      <Tabs
+        fixas
+        tabs={[
+          {
+            key: "resumo",
+            label: "Resumo",
+            content: (
+              <div className="space-y-4">
+                <Card>
+                  <CardBody>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <Field label="Último treino" value={tempoRelativo(sessoes[0]?.finalizado_em ?? sessoes[0]?.iniciado_em ?? aluno.ultimo_treino_em)} />
+              <Field label="Protocolo" value={plano.programa ? `${plano.programa.nome} (v${plano.programa.versao})` : "sem programa"} />
+              <Field label="Início" value={dataBR(aluno.data_inicio)} />
+              <Field label="Acesso até" value={dataBR(aluno.acesso_ate)} hint={diasAcesso !== null ? (diasAcesso < 0 ? `vencido há ${Math.abs(diasAcesso)}d` : diasAcesso === 0 ? "último dia" : `${diasAcesso}d restantes`) : undefined} tone={diasAcesso !== null && diasAcesso < 0 ? "red" : diasAcesso !== null && diasAcesso <= 7 ? "gold" : "neutral"} />
+            </div>
             {aderencia.semanas.length >= 2 ? (
               <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-border bg-bg/40 px-3 py-3">
                 <div className="flex items-center gap-3">
@@ -202,14 +238,9 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
                 </div>
               </div>
             ) : null}
-            {/* Ações: as duas principais em destaque e atalhos com ícone (fácil de achar no celular). */}
-            <div className="mt-5 space-y-2">
-              <Link href={`/treinador/alunos/${id}/aula`} className="touch flex items-center justify-center gap-2 rounded-xl bg-accent px-3 py-3 text-center font-bold text-bg hover:bg-accent-hover">
-                <span aria-hidden className="text-xl">👥</span>
-                <span className="text-sm">Dar aula agora</span>
-              </Link>
-              {/* Montar/revisar o treino: duas portas, musculação e cardio. */}
-              <AbasTreinoCardio alunoId={id} resumoCardio={resumoDoCardio(cardioAluno)} />
+                  </CardBody>
+                </Card>
+                <div className="space-y-2">
               {/* Treinos feitos: o que o aluno fez e anotou, treino a treino. */}
               {(() => {
                 const feitos = treinosFeitos(sessoes);
@@ -254,11 +285,7 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
                 </EditarAlunoButton>
                 <EnviarAcessoButton alunoId={aluno.id} nome={aluno.profile?.nome ?? ""} email={aluno.profile?.email ?? null} telefone={aluno.telefone ?? null} className={ATALHO} />
               </div>
-            </div>
-          </div>
-        </CardBody>
-      </Card>
-
+                </div>
       {prescricoesParaAluno(aluno.profile?.nome).map((pr) => (
         <PrescricaoProntaCard
           key={pr.id}
@@ -286,8 +313,9 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
                 </Link>
               )}
       </div>
-      <Tabs
-        tabs={[
+              </div>
+            ),
+          },
           {
             key: "treinos",
             label: `Plano (${treinosAtivos.length})`,
@@ -420,8 +448,11 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
               </div>
             ),
           },
-        ]}
-      />
+          {
+            key: "mais",
+            label: "Mais",
+            content: (
+              <div className="space-y-4">
       {/* Ferramentas e registros de apoio (20/11/2026, auditoria): tudo continua aqui, abaixo do plano, para o topo ficar com o que se usa toda hora. */}
       <section className="space-y-3">
         <h2 className="text-xs font-bold uppercase tracking-wider text-fg-subtle">Mais sobre {(aluno.profile?.nome ?? "o aluno").split(" ")[0]}</h2>
@@ -465,6 +496,11 @@ export default async function AlunoDetailPage({ params, searchParams }: PageProp
         />
       ))}
       </section>
+              </div>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

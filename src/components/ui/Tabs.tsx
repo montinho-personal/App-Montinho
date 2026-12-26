@@ -12,9 +12,11 @@ type TabsProps = {
   tabs: Tab[];
   initial?: string;
   className?: string;
+  /** Abas presas no topo ao rolar (ficha do aluno): no celular ficam logo abaixo da barra do painel. */
+  fixas?: boolean;
 };
 
-export function Tabs({ tabs, initial, className = "" }: TabsProps) {
+export function Tabs({ tabs, initial, className = "", fixas = false }: TabsProps) {
   const [active, setActive] = useState(initial ?? tabs[0]?.key);
   const caixa = useRef<HTMLDivElement>(null);
   // Abre a aba indicada no endereço (#chave) — links diretos, ex.: …#acompanhamento.
@@ -35,13 +37,15 @@ export function Tabs({ tabs, initial, className = "" }: TabsProps) {
   }, [tabs]);
   const current = tabs.find((t) => t.key === active);
   return (
-    <div ref={caixa} className={`scroll-mt-4 ${className}`}>
-      <div className="flex gap-1 border-b border-border overflow-x-auto">
+    <div ref={caixa} className={`${fixas ? "scroll-mt-20 md:scroll-mt-4" : "scroll-mt-4"} ${className}`}>
+      <div className={`flex gap-1 border-b border-border overflow-x-auto ${fixas ? "sticky top-[calc(4rem+env(safe-area-inset-top,0px))] z-30 -mx-4 bg-bg px-4 md:top-0 md:mx-0 md:px-0" : ""}`}>
         {tabs.map((tab) => (
           <button
             key={tab.key}
             onClick={() => {
               setActive(tab.key);
+              // Com as abas presas, a aba nova começa do topo dela (não no meio da anterior).
+              if (fixas && caixa.current && caixa.current.getBoundingClientRect().top < 0) caixa.current.scrollIntoView({ block: "start" });
               window.history.replaceState(null, "", `#${tab.key}`);
             }}
             className={`px-4 py-3 text-sm font-semibold whitespace-nowrap transition-colors border-b-2 -mb-px ${
