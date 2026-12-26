@@ -5,6 +5,7 @@
 // o resto na próxima), e marca como visto. Compartilhar usa o card da tribo.
 import { useState } from "react";
 import { CelebracaoMedalha, type ConquistaCelebravel } from "@/components/chalala/CelebracaoMedalha";
+import { FaixaTrofeus } from "@/components/conquistas/CelebrarAtivadas";
 import { useMontado } from "@/lib/ui/montado";
 import { cardDaTribo, motivoDaTribo, nomeDaConquistaTribo, type ConquistaTribo, type MarcoTribo } from "@/lib/tribo/regras";
 
@@ -14,10 +15,12 @@ const CHAMADA: Record<ConquistaTribo["metodo"], string> = {
   missao: "ajudou a Tribo a cumprir uma missão!",
 };
 
-export function CelebrarTribo({ conquistas, nome, marcos }: { conquistas: ConquistaTribo[]; nome: string; marcos?: MarcoTribo[] }) {
+export function CelebrarTribo({ conquistas, nome, marcos, aoToque }: { conquistas: ConquistaTribo[]; nome: string; marcos?: MarcoTribo[]; aoToque?: boolean }) {
   const [abertas, setAbertas] = useState(conquistas.slice(0, 6));
+  const [tocou, setTocou] = useState(!aoToque);
   const montado = useMontado();
   if (!montado || !abertas.length) return null;
+  if (!tocou) return <FaixaTrofeus n={abertas.length} tribo onAbrir={() => setTocou(true)} />;
   const lista: ConquistaCelebravel[] = abertas.map((c) => ({
     codigo: c.codigo as ConquistaCelebravel["codigo"],
     titulo: nomeDaConquistaTribo(c, marcos),

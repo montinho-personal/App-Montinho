@@ -1,4 +1,5 @@
 // Ranking de troféus dos alunos e visitantes (0076).
+import { AbasConquistas } from "@/components/tribo/AbasConquistas";
 import Link from "next/link";
 import { IncentivoIndicacao } from "@/components/indicacao/IncentivoIndicacao";
 import { incentivoIndicacao } from "@/lib/data/indicacao";
@@ -49,6 +50,7 @@ export default async function RankingPage() {
   const p = eu ? podioDaPosicao(eu.posicao) : null;
   return (
     <div className="space-y-5">
+      <AbasConquistas ativa="ranking" />
       <NarrativaRanking />
       <div className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3" style={p ? { borderColor: `${PODIO[p].cor}80` } : undefined}>
         {sessao.comoPersonal ? <p className="text-xs text-fg-muted">🏋️ Você está como aluno pelo “Meu treino”: seus troféus contam para você, mas você fica fora do ranking.</p> : null}

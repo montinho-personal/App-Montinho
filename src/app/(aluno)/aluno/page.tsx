@@ -1,3 +1,4 @@
+import { MaisDoDia } from "@/components/inicio/MaisDoDia";
 import { SecaoInicio } from "@/components/inicio/SecaoInicio";
 import { saudacao as saudacaoSP } from "@/components/brand/BrandLockup";
 import { SincronizarCardios } from "@/components/strava/SincronizarCardios";
@@ -207,13 +208,74 @@ export default async function AlunoHomePage() {
         ],
       })
     : null;
+  // Início enxuto (26/12/2026): missão de hoje, a semana e UM destaque; o resto fica em “Ver mais do seu dia”.
+  const blocoRecados = (
+    <>
+      {/* Reconhecimento escrito pelo personal (recente) */}
+      {reconhecimentos[0] && Date.parse(reconhecimentos[0].created_at) > new Date().getTime() - 14 * 86_400_000 ? (
+        <Link href="/aluno/conquistas" className="block">
+          <Card className="border-accent/50 hover:border-accent transition-colors">
+            <CardBody className="space-y-1 py-3">
+              <p className="text-[11px] uppercase tracking-wider text-accent font-bold">Reconhecimento do {BRAND.name}</p>
+              <p className="text-sm">“{reconhecimentos[0].mensagem}”</p>
+              <p className="text-[11px] text-fg-subtle">Escrita pelo seu personal · {dataBR(reconhecimentos[0].created_at)}</p>
+            </CardBody>
+          </Card>
+        </Link>
+      ) : null}
+
+      {/* Mensagens reais do treinador (autoria identificada) */}
+      {visiveis.length ? (
+        <section className="space-y-2">
+          {visiveis.map((i) => (
+            <Card key={i.id}>
+              <CardBody className="py-3">
+                <p className="text-sm">{i.descricao}</p>
+                <p className="text-[11px] text-fg-subtle mt-1">
+                  {i.autor?.nome ?? BRAND.name} · {dataBR(i.created_at)}
+                </p>
+              </CardBody>
+            </Card>
+          ))}
+        </section>
+      ) : null}
+
+    </>
+  );
+  const blocoTopo = (
+    <>
+      {meuTopo ? <TopoDoRanking modo="aluno" dias={meuTopo} ganhos={new Set(conquistas.map((c) => c.codigo as string))} link /> : null}
+    </>
+  );
+  const blocoAlcance = <TrofeusHojeEProximos itens={aoAlcance} />;
+  const blocoProxima = (
+    <>
+      {proximaMed ? (
+        <Link href="/aluno/jornada" className="block">
+          <Card className="transition-colors hover:border-accent/40">
+            <CardBody className="flex items-center gap-3 py-3">
+              <MedalhaIcone selo={proximaMed.selo} conquistada={false} atual={proximaMed.atual} alvo={proximaMed.alvo} tamanho={52} lendaria={LENDARIAS.has(proximaMed.codigo)} />
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Sua próxima medalha · {ganhas} de {contagem.total}</p>
+                <p className="font-semibold leading-tight">{proximaMed.titulo}</p>
+                {proximaMed.alvo ? (
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden>
+                    <div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(((proximaMed.atual ?? 0) / proximaMed.alvo) * 100)}%` }} />
+                  </div>
+                ) : null}
+                {proximaMed.falta ? <p className="mt-1 text-xs text-fg-muted">{proximaMed.falta}</p> : null}
+              </div>
+            </CardBody>
+          </Card>
+        </Link>
+      ) : null}
+
+    </>
+  );
+  const recadoRecente = (reconhecimentos[0] && Date.parse(reconhecimentos[0].created_at) > new Date().getTime() - 14 * 86_400_000) || (visiveis[0] && Date.parse(visiveis[0].created_at) > new Date().getTime() - 7 * 86_400_000);
+  const destaque: "recados" | "topo" | "alcance" | "proxima" | null = recadoRecente ? "recados" : meuTopo ? "topo" : aoAlcance.some((i) => ehDeHoje(i.quando)) ? "alcance" : proximaMed ? "proxima" : aoAlcance.length ? "alcance" : null;
   return (
     <div className="space-y-5">
-      {/* Troféu que saiu fora de uma tela de comemoração (Strava, semana, ativado pelo personal…) e
-          ainda não foi visto: comemora aqui, uma vez só (até 6 por vez; o resto na próxima). */}
-      <CelebrarAtivadas conquistas={ativadas} nome={primeiroNome} />
-      {/* Troféus da tribo: só quando não há outra comemoração na tela (a fila fica para a próxima visita). */}
-      {!ativadas.length && tribo?.minhas.some((c) => !c.vista_em) ? <CelebrarTribo conquistas={tribo.minhas.filter((c) => !c.vista_em)} nome={primeiroNome} marcos={tribo.dados?.marcos} /> : null}
       {/* Treinos guardados no celular para abrir sem internet na academia. */}
       <GuardarTreinosOffline urls={["/aluno/treinar", ...treinos.map((t) => `/aluno/treino/${t.id}`), ...(emAndamento && emAndamento.treino_id ? [hrefDaSessao(emAndamento)] : [])]} />
       <SincronizarCardios />
@@ -223,6 +285,12 @@ export default async function AlunoHomePage() {
           {saudacao}, <span className="text-accent">{primeiroNome}</span>
         </h1>
       </header>
+
+      {/* Troféu que saiu fora de uma tela de comemoração (Strava, semana, ativado pelo personal…) e
+          ainda não foi visto: uma faixa avisa e a comemoração abre no toque (até 6 por vez; o resto na próxima). */}
+      <CelebrarAtivadas conquistas={ativadas} nome={primeiroNome} aoToque />
+      {/* Troféus da tribo: só quando não há outra comemoração na tela (a fila fica para a próxima visita). */}
+      {!ativadas.length && tribo?.minhas.some((c) => !c.vista_em) ? <CelebrarTribo conquistas={tribo.minhas.filter((c) => !c.vista_em)} nome={primeiroNome} marcos={tribo.dados?.marcos} aoToque /> : null}
 
       {/* Academia da Tribo: a novidade vem PRIMEIRO (pedido do Montinho, 05/11/2026) + janela 1× por aparelho. */}
       <AcademiaNaHome modo="destaque" ativa={obraAtiva} inaugurada={obraInaugurada} destaque={destaqueObra} />
@@ -351,38 +419,6 @@ export default async function AlunoHomePage() {
 
       </SecaoInicio>
 
-      <SecaoInicio titulo={`Do ${BRAND.name} para você`}>
-      {/* Reconhecimento escrito pelo personal (recente) */}
-      {reconhecimentos[0] && Date.parse(reconhecimentos[0].created_at) > new Date().getTime() - 14 * 86_400_000 ? (
-        <Link href="/aluno/conquistas" className="block">
-          <Card className="border-accent/50 hover:border-accent transition-colors">
-            <CardBody className="space-y-1 py-3">
-              <p className="text-[11px] uppercase tracking-wider text-accent font-bold">Reconhecimento do {BRAND.name}</p>
-              <p className="text-sm">“{reconhecimentos[0].mensagem}”</p>
-              <p className="text-[11px] text-fg-subtle">Escrita pelo seu personal · {dataBR(reconhecimentos[0].created_at)}</p>
-            </CardBody>
-          </Card>
-        </Link>
-      ) : null}
-
-      {/* Mensagens reais do treinador (autoria identificada) */}
-      {visiveis.length ? (
-        <section className="space-y-2">
-          {visiveis.map((i) => (
-            <Card key={i.id}>
-              <CardBody className="py-3">
-                <p className="text-sm">{i.descricao}</p>
-                <p className="text-[11px] text-fg-subtle mt-1">
-                  {i.autor?.nome ?? BRAND.name} · {dataBR(i.created_at)}
-                </p>
-              </CardBody>
-            </Card>
-          ))}
-        </section>
-      ) : null}
-
-      </SecaoInicio>
-
       <SecaoInicio titulo="Sua semana">
       {/* 2. Progresso da semana em relação à meta individual */}
       {aderencia.semanaAtual?.meta ? (
@@ -407,29 +443,22 @@ export default async function AlunoHomePage() {
 
       </SecaoInicio>
 
-      <SecaoInicio titulo="Troféus e desafios">
-      {meuTopo ? <TopoDoRanking modo="aluno" dias={meuTopo} ganhos={new Set(conquistas.map((c) => c.codigo as string))} link /> : null}
+      {/* UM destaque, escolhido pelo app: recado do personal → topo do ranking → troféu que sai hoje → próxima medalha. */}
+      <SecaoInicio titulo={destaque === "recados" ? `Do ${BRAND.name} para você` : "Em destaque"}>
+      {destaque === "recados" ? blocoRecados : destaque === "topo" ? blocoTopo : destaque === "alcance" ? blocoAlcance : destaque === "proxima" ? blocoProxima : null}
+      </SecaoInicio>
 
-      <TrofeusHojeEProximos itens={aoAlcance} />
-      {proximaMed ? (
-        <Link href="/aluno/jornada" className="block">
-          <Card className="transition-colors hover:border-accent/40">
-            <CardBody className="flex items-center gap-3 py-3">
-              <MedalhaIcone selo={proximaMed.selo} conquistada={false} atual={proximaMed.atual} alvo={proximaMed.alvo} tamanho={52} lendaria={LENDARIAS.has(proximaMed.codigo)} />
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-fg-muted">Sua próxima medalha · {ganhas} de {contagem.total}</p>
-                <p className="font-semibold leading-tight">{proximaMed.titulo}</p>
-                {proximaMed.alvo ? (
-                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden>
-                    <div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(((proximaMed.atual ?? 0) / proximaMed.alvo) * 100)}%` }} />
-                  </div>
-                ) : null}
-                {proximaMed.falta ? <p className="mt-1 text-xs text-fg-muted">{proximaMed.falta}</p> : null}
-              </div>
-            </CardBody>
-          </Card>
-        </Link>
-      ) : null}
+      {/* Oferta dos planos (Consultoria/Pacote Flexível), com limite e pausas; a oferta do fim do acesso do visitante tem a vez. */}
+      {!sessao.comoPersonal && !campanha?.oferta && BRAND.contact.whatsapp ? <OfertaPlano tela="inicio" whatsapp={BRAND.contact.whatsapp} /> : null}
+
+
+      <MaisDoDia resumo="Troféus, desafios, sua evolução, aprender e mais">
+      {destaque === "recados" ? null : <SecaoInicio titulo={`Do ${BRAND.name} para você`}>{blocoRecados}</SecaoInicio>}
+      <SecaoInicio titulo="Troféus e desafios">
+      {destaque === "topo" ? null : blocoTopo}
+      {destaque === "alcance" ? null : blocoAlcance}
+      {destaque === "proxima" ? null : blocoProxima}
+
 
       <EntradaDesafios desafios={desafios} compacto recados={recadosDesafio} cutucadas={cutucadas} />
 
@@ -521,12 +550,11 @@ export default async function AlunoHomePage() {
       {FEATURES.modoVisitante && ehVisitante(sessao) && !sessao.comoPersonal ? <ConhecaOMontinho /> : null}
       {/* No máximo um convite por tela: com campanha em destaque, sai o convite comum. */}
       {FEATURES.modoVisitante && ehVisitante(sessao) && !campanha?.oferta && !mostrarConvite ? <CtaVisitante alunoId={alunoId} tela="inicio" acessoFim={sessao.acessoFim ?? null} /> : null}
-      {/* Oferta dos planos (Consultoria/Pacote Flexível), com limite e pausas; a oferta do fim do acesso do visitante tem a vez. */}
-      {!sessao.comoPersonal && !campanha?.oferta && BRAND.contact.whatsapp ? <OfertaPlano tela="inicio" whatsapp={BRAND.contact.whatsapp} /> : null}
-
       <AvisoInstalar />
 
       </SecaoInicio>
+
+      </MaisDoDia>
 
     </div>
   );

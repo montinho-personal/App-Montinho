@@ -5,7 +5,7 @@ import Link from "next/link";
 import { BrandLockup, FioMarca } from "@/components/brand/BrandLockup";
 import { Icon } from "@/components/ui/Icon";
 import { BRAND } from "@/config/brand";
-import { MobileTabBar } from "@/components/layout/MobileTabBar";
+import { MobileTabBar, type TabItem } from "@/components/layout/MobileTabBar";
 import { requireAlunoPage } from "@/lib/auth/session";
 import { avatarDoUsuario } from "@/lib/data/perfil";
 import { AvisoAcessoVisitante } from "@/components/visitante/AvisoAcessoVisitante";
@@ -24,17 +24,15 @@ import { acessoVencido, mensagemRenovacao } from "@/lib/aluno/renovacao";
 import { resumoParaRenovacao } from "@/lib/data/renovacao";
 import { GuardaRenovacao } from "@/components/aluno/RenovacaoAluno";
 
-const TABS = [
+// Menu de baixo com 5 itens (26/12/2026): a Jornada e o Ranking ficam DENTRO de Conquistas (abas no topo),
+// e a Consultoria do visitante fica no Perfil e nos convites. As telas continuam nos mesmos endereços.
+const TABS: TabItem[] = [
   { label: "Início", href: "/aluno", icon: "home" },
-  { label: "Treinar", href: "/aluno/treinar", icon: "dumbbell" },
-  { label: "Jornada", href: "/aluno/jornada", icon: "map" },
-  { label: "Conquistas", href: "/aluno/conquistas", icon: "trophy" },
-  { label: "Ranking", href: "/aluno/ranking", icon: "podium" },
-  { label: "Evolução", href: "/aluno/evolucao", icon: "chart" },
+  { label: "Treinar", href: "/aluno/treinar", icon: "dumbbell", tambem: ["/aluno/treino", "/aluno/livre", "/aluno/extra", "/aluno/wod", "/aluno/cardio", "/aluno/mobilidade", "/aluno/meus-treinos"] },
+  { label: "Conquistas", href: "/aluno/conquistas", icon: "trophy", tambem: ["/aluno/jornada", "/aluno/ranking", "/aluno/academia", "/aluno/desafios"] },
+  { label: "Evolução", href: "/aluno/evolucao", icon: "chart", tambem: ["/aluno/recordes", "/aluno/medidas", "/aluno/vitorias"] },
   { label: "Perfil", href: "/aluno/perfil", icon: "user" },
-] as const;
-// Visitante: a Consultoria também no menu (pedido do Montinho, 29/10/2026).
-const TAB_CONSULTORIA = { label: "Consultoria", href: "/aluno/consultoria", icon: "sparkles" } as const;
+];
 
 export default async function AlunoLayout({ children }: { children: React.ReactNode }) {
   const sessao = await requireAlunoPage();
@@ -116,7 +114,7 @@ export default async function AlunoLayout({ children }: { children: React.ReactN
               {renovacao ? <GuardaRenovacao msg={renovacao}>{children}</GuardaRenovacao> : children}
             </div>
           </main>
-          <MobileTabBar items={visitante ? [...TABS.slice(0, 5), TAB_CONSULTORIA, ...TABS.slice(5)] : [...TABS]} />
+          <MobileTabBar items={TABS} />
         </TravaVisitanteProvider>
       )}
       <RegistrarAcesso id={sessao.alunoId} />
