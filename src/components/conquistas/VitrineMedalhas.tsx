@@ -57,6 +57,10 @@ function unidade(codigo: string): [string, string] | null {
   if (codigo.startsWith("toneladas_")) return ["t", "t"];
   if (codigo.startsWith("explorador_")) return ["exercício", "exercícios"];
   if (codigo.startsWith("treinos_") || codigo === "primeiro_treino" || codigo === "terceiro_especial") return ["treino", "treinos"];
+  // Acompanhamento conta MESES, menos o de 12 semanas (antes aparecia “falta 1 semana” no de 3 meses).
+  if (/^acompanhamento_\d+_(meses|anos?)$/.test(codigo)) return ["mês", "meses"];
+  if (codigo.startsWith("recordes_exercicios_")) return ["exercício", "exercícios"];
+  if (/^recordes_\d+$/.test(codigo)) return ["recorde", "recordes"];
   if (codigo.startsWith("semanas_") || codigo.startsWith("acompanhamento_") || codigo.startsWith("constancia_") || codigo === "criando_raizes") return ["semana", "semanas"];
   if (/^cardio_\d+$/.test(codigo)) return ["cardio", "cardios"];
   if (codigo.startsWith("tecnicas_") || codigo === "mestre_tecnicas") return ["técnica", "técnicas"];

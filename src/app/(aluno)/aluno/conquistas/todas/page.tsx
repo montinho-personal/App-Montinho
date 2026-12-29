@@ -1,16 +1,17 @@
-// Todas as minhas conquistas: a coleção completa das 14 medalhas únicas e as
-// conquistas que se repetem (recordes e retomadas), em seções próprias.
+// Todas as minhas conquistas: em andamento (as 3 mais perto) → conquistados →
+// coleção completa recolhida por tema; recordes e retomadas em seções próprias.
 import { contagemDeTrofeus } from "@/lib/conquistas/contagem";
 import Link from "next/link";
 import { requireAlunoPage } from "@/lib/auth/session";
 import { getAluno } from "@/lib/db";
 import { progressoCardio } from "@/lib/data/cardio";
 import { listarReconhecimentos, progressoExtras, resumoMensalDoAluno } from "@/lib/data/conquistas";
-import { DESAFIADORAS, vitrineDeMedalhas } from "@/lib/conquistas/vitrine";
+import { DESAFIADORAS, proximasMedalhas, vitrineDeMedalhas } from "@/lib/conquistas/vitrine";
 import { CONTEUDO, CATEGORIA_ROTULO, type Categoria } from "@/lib/conquistas/conteudo";
 import { dataLocal } from "@/lib/aderencia/calcular";
 import { VitrineMedalhas } from "@/components/conquistas/VitrineMedalhas";
-import { Card, CardBody } from "@/components/ui/Card";
+import { ColecaoPorTema } from "@/components/conquistas/ColecaoPorTema";
+import { Acordeao } from "@/components/relatorios/Acordeao";
 import { ColecaoVista } from "./ColecaoVista";
 import { CategoriasTrofeus } from "@/components/conquistas/CategoriasTrofeus";
 
@@ -42,6 +43,9 @@ export default async function TodasConquistasPage({ searchParams }: { searchPara
   }
   const recordes = conquistas.filter((c) => c.codigo === "recorde");
   const voltas = conquistas.filter((c) => c.codigo === "eu_voltei");
+  // Só os ganhos, do mais novo para o mais antigo.
+  const recentes = medalhas.filter((x) => x.conquistada && x.data).sort((a, b) => (a.data! < b.data! ? 1 : a.data! > b.data! ? -1 : 0));
+  const emAndamento = proximasMedalhas(medalhas, 3);
   const contagem = contagemDeTrofeus(medalhas, conquistas);
   const ganhas = contagem.ganhos;
   const nome = (aluno.profile?.nome ?? sessao.nome).split(" ")[0];
@@ -51,7 +55,7 @@ export default async function TodasConquistasPage({ searchParams }: { searchPara
       <ColecaoVista />
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Todas as minhas conquistas</h1>
-        <Link href="/aluno/conquistas" className="alvo text-sm text-fg-muted hover:text-fg">← Voltar</Link>
+        <Link href="/aluno/conquistas" className="alvo shrink-0 whitespace-nowrap text-sm text-fg-muted hover:text-fg">← Voltar</Link>
       </div>
       <p className="text-sm text-fg-muted">A ordem é uma jornada sugerida: cada medalha tem o seu critério e nenhuma depende de outra. <span className="font-semibold text-fg">{ganhas} de {contagem.total}</span> conquistadas{contagem.extras ? " (com os recordes e as voltas, que ficam no fim da página)" : ""}.</p>
 
@@ -66,8 +70,10 @@ export default async function TodasConquistasPage({ searchParams }: { searchPara
 
       {aba === "temas" ? <CategoriasTrofeus medalhas={medalhas} atual={tema} /> : null}
 
-      {aba === "temas" ? (
-        (Object.keys(CATEGORIA_ROTULO) as Categoria[]).filter((cat) => !tema || cat === tema).map((cat) => {
+      {aba === "temas" && !tema ? (
+        <ColecaoPorTema medalhas={medalhas} nome={nome} reconhecimentos={porCodigo} />
+      ) : aba === "temas" ? (
+        (Object.keys(CATEGORIA_ROTULO) as Categoria[]).filter((cat) => cat === tema).map((cat) => {
           const doTema = medalhas.filter((x) => CONTEUDO[x.codigo]?.categoria === cat);
           if (!doTema.length) return null;
           return (
@@ -81,18 +87,14 @@ export default async function TodasConquistasPage({ searchParams }: { searchPara
           );
         })
       ) : aba === "recentes" ? (
-        (() => {
-          // Últimos troféus conquistados: só os ganhos, do mais novo para o mais antigo.
-          const recentes = medalhas.filter((x) => x.conquistada && x.data).sort((a, b) => (a.data! < b.data! ? 1 : a.data! > b.data! ? -1 : 0));
-          return recentes.length ? (
+        recentes.length ? (
             <section className="space-y-2" aria-label="Últimos troféus conquistados">
               <p className="text-sm text-fg-muted">Do mais novo para o mais antigo. Toque em um troféu para ver os detalhes e compartilhar.</p>
               <VitrineMedalhas medalhas={recentes} nome={nome} reconhecimentos={porCodigo} />
             </section>
           ) : (
             <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-fg-muted">Nenhum troféu ainda. O primeiro sai no próximo treino! <Link href="/aluno/treinar" className="font-semibold text-accent">Treinar agora →</Link></p>
-          );
-        })()
+          )
       ) : aba === "desafiadores" ? (
         <section className="space-y-3">
           <div className="rounded-xl border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-4 py-3 text-sm">
@@ -102,13 +104,33 @@ export default async function TodasConquistasPage({ searchParams }: { searchPara
           <VitrineMedalhas medalhas={DESAFIADORAS.map((c) => medalhas.find((x) => x.codigo === c)).filter((x): x is (typeof medalhas)[number] => !!x)} nome={nome} reconhecimentos={porCodigo} />
         </section>
       ) : (
-        <VitrineMedalhas medalhas={medalhas} nome={nome} reconhecimentos={porCodigo} inicial={medalhas.some((x) => x.codigo === m) ? m! : null} />
+        <>
+          {emAndamento.length ? (
+            <section className="space-y-2" aria-labelledby="andamento-titulo">
+              <h2 id="andamento-titulo" className="text-base font-bold">🎯 Em andamento</h2>
+              <p className="text-sm text-fg-muted">Os que estão mais perto de sair.</p>
+              <VitrineMedalhas medalhas={emAndamento} nome={nome} reconhecimentos={porCodigo} />
+            </section>
+          ) : null}
+          {recentes.length ? (
+            <section className="space-y-2" aria-labelledby="ganhos-titulo">
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 id="ganhos-titulo" className="text-base font-bold">🏆 Conquistados</h2>
+                {recentes.length > 6 ? <Link href="/aluno/conquistas/todas?aba=recentes" className="alvo text-sm font-semibold text-accent">Ver os {recentes.length} →</Link> : null}
+              </div>
+              <VitrineMedalhas medalhas={recentes.slice(0, 6)} nome={nome} reconhecimentos={porCodigo} />
+            </section>
+          ) : null}
+          <section className="space-y-2" aria-labelledby="colecao-titulo">
+            <h2 id="colecao-titulo" className="text-base font-bold">📚 Coleção completa</h2>
+            <p className="text-sm text-fg-muted">Toque em um tema para ver os troféus dele.</p>
+            <ColecaoPorTema medalhas={medalhas} nome={nome} reconhecimentos={porCodigo} inicial={m ?? null} />
+          </section>
+        </>
       )}
 
-      <section className="space-y-2" aria-labelledby="rec-titulo">
-        <h2 id="rec-titulo" className="text-xs font-bold uppercase tracking-wider text-fg-muted">{CONTEUDO.recorde.nome} · {CATEGORIA_ROTULO.desempenho}</h2>
-        <Card>
-          <CardBody className="space-y-2 text-sm">
+      <Acordeao titulo={`${CONTEUDO.recorde.nome} · ${CATEGORIA_ROTULO.desempenho}`} resumo={`${recordes.length} ${recordes.length === 1 ? "treino" : "treinos"} com recorde`}>
+          <div className="space-y-2 pt-2 text-sm">
             <p className="text-fg-muted">{CONTEUDO.recorde.importancia}</p>
             {recordes.length ? (
               <ul className="space-y-1">
@@ -118,23 +140,19 @@ export default async function TodasConquistasPage({ searchParams }: { searchPara
               </ul>
             ) : <p className="text-xs text-fg-subtle">{CONTEUDO.recorde.comoConquistar}</p>}
             <p className="text-[11px] text-fg-subtle">{recordes.length} treino(s) com recorde. {CONTEUDO.recorde.explicacao}</p>
-          </CardBody>
-        </Card>
-      </section>
+          </div>
+      </Acordeao>
 
-      <section className="space-y-2" aria-labelledby="volta-titulo">
-        <h2 id="volta-titulo" className="text-xs font-bold uppercase tracking-wider text-fg-muted">{CONTEUDO.eu_voltei.nome} · {CATEGORIA_ROTULO.retomada}</h2>
-        <Card>
-          <CardBody className="space-y-2 text-sm">
+      <Acordeao titulo={`${CONTEUDO.eu_voltei.nome} · ${CATEGORIA_ROTULO.retomada}`} resumo={voltas.length ? `${voltas.length} ${voltas.length === 1 ? "retomada" : "retomadas"}` : "nenhuma retomada ainda"}>
+          <div className="space-y-2 pt-2 text-sm">
             <p className="text-fg-muted">{CONTEUDO.eu_voltei.importancia} {CONTEUDO.eu_voltei.explicacao}</p>
             {voltas.length ? (
               <ul className="space-y-1">
                 {voltas.map((c) => <li key={c.id} className="flex justify-between gap-2"><span>Retomada{c.dados.diasAfastado ? ` depois de ${c.dados.diasAfastado} dias` : ""}</span><time className="text-xs text-fg-subtle">{fmt.format(new Date(c.conquistado_em))}</time></li>)}
               </ul>
             ) : <p className="text-xs text-fg-subtle">{CONTEUDO.eu_voltei.comoConquistar}</p>}
-          </CardBody>
-        </Card>
-      </section>
+          </div>
+      </Acordeao>
     </div>
   );
 }
