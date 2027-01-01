@@ -114,7 +114,7 @@ export const resultadoBlocoSchema = z.object({
   carga_kg: z.coerce.number().min(0).max(1000).nullable().optional(),
   distancia_m: numBloco(200000),
   calorias: numBloco(10000),
-  intervalos: z.array(z.coerce.number().int().min(0).max(1000)).max(200).nullable().optional(),
+  intervalos: z.array(z.coerce.number().int().min(0).max(36000)).max(200).nullable().optional(),
   modificacoes: textoOpcional(500),
   esforco: z.coerce.number().int().min(0).max(10).nullable().optional(),
   benchmark: z.string().trim().max(60).regex(/^[\p{L}\p{N} '’.,&\/()+#-]*$/u).nullable().optional(),

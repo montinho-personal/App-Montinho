@@ -21,7 +21,7 @@ export type ResultadoBloco = {
   carga_kg?: number | null;
   distancia_m?: number | null;
   calorias?: number | null;
-  /** EMOM/Tabata: o que saiu em cada intervalo (reps) ou se completou (1/0). */
+  /** EMOM/Tabata: o que saiu em cada intervalo (reps) ou se completou (1/0). No intervalado POR TEMPO (`placarPorTempo`), os segundos de cada round. */
   intervalos?: number[] | null;
   modificacoes?: string | null;
   esforco?: number | null;
@@ -78,6 +78,20 @@ export function camposDoResultado(tipo: TipoBloco, formato?: Formato | null): Ar
   }
 }
 
+/**
+ * Intervalado por tempo (01/01/2027, pedido de aluna: “5 rounds de até 3 min, o
+ * score é a soma do tempo de cada round”). A marca é o `tempo_seg` preenchido:
+ * aí `intervalos` guarda os segundos de cada round, nunca repetições.
+ */
+export const placarPorTempo = (r: Pick<ResultadoBloco, "formato" | "tempo_seg">): boolean => r.formato === "intervalo" && (r.tempo_seg ?? 0) > 0;
+
+/** Soma dos rounds: null se nenhum foi preenchido; `faltam` = rounds (1, 2…) ainda sem tempo. */
+export function somaDosRounds(seg: ReadonlyArray<number>): { total: number | null; faltam: number[] } {
+  const total = seg.reduce((t, x) => t + Math.max(0, x), 0);
+  if (!total) return { total: null, faltam: [] };
+  return { total, faltam: seg.flatMap((x, i) => (x > 0 ? [] : [i + 1])) };
+}
+
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 /** “7 rounds + 5 reps”, “8:32”, “Time cap (10:00) · 95 reps”, “9 de 10 intervalos”. */
@@ -112,6 +126,7 @@ export function textoResultado(r: ResultadoBloco): string {
     case "tabata":
     case "intervalo": {
       const v = r.intervalos?.filter((x) => x >= 0) ?? [];
+      if (placarPorTempo(r)) return v.length > 1 ? `${relogioTexto(r.tempo_seg)} · ${v.length} rounds` : relogioTexto(r.tempo_seg);
       if (v.length) return `${v.reduce((t, x) => t + x, 0)} reps · menor round ${Math.min(...v)}`;
       return r.reps ? `${r.reps} reps` : "Feito";
     }
@@ -128,6 +143,7 @@ export function textoResultado(r: ResultadoBloco): string {
 export function comparaveis(a: ResultadoBloco, b: ResultadoBloco): boolean {
   if (!a.condicao || !b.condicao || a.condicao !== b.condicao || a.condicao === "adaptado") return false;
   if ((a.formato ?? null) !== (b.formato ?? null)) return false;
+  if (placarPorTempo(a) !== placarPorTempo(b)) return false;
   if (chaveBenchmark(a.benchmark) !== chaveBenchmark(b.benchmark)) return false;
   if (a.benchmark && (a.benchmark_versao ?? 1) !== (b.benchmark_versao ?? 1)) return false;
   if (a.completo != null || b.completo != null) return !!a.completo === !!b.completo;
@@ -150,6 +166,7 @@ export function pontuacao(r: ResultadoBloco): number | null {
       return r.reps ?? 0;
     case "tabata":
     case "intervalo": {
+      if (placarPorTempo(r)) return 1_000_000 - r.tempo_seg!; // menor soma é melhor
       const v = r.intervalos ?? [];
       return v.length ? v.reduce((t, x) => t + x, 0) : (r.reps ?? null);
     }
@@ -185,13 +202,18 @@ export function diferenca(novo: ResultadoBloco, anterior: ResultadoBloco): strin
   return null;
 }
 
-/** Ranking do dia de um WOD: separado por condição, só comparáveis, melhor primeiro. Adaptado fica fora. */
-export function rankingDoWod<T extends ResultadoBloco>(resultados: T[]): Record<"rx" | "scaled", T[]> {
+/** Ranking do dia de um WOD: separado por condição, só comparáveis, melhor primeiro. Adaptado fica fora. No intervalado, tempo e repetições não se misturam: vale o jeito que mais gente anotou (`outroPlacar` conta quem ficou de fora). */
+export function rankingDoWod<T extends ResultadoBloco>(resultados: T[]): Record<"rx" | "scaled", T[]> & { outroPlacar: number } {
+  const disputam = resultados.filter((r) => (r.condicao === "rx" || r.condicao === "scaled") && pontuacao(r) != null);
+  const noTempo = disputam.filter(placarPorTempo).length;
+  const noReps = disputam.filter((r) => r.formato === "intervalo").length - noTempo;
+  const valeTempo = noTempo > 0 && noTempo >= noReps;
+  const entra = (r: T) => r.formato !== "intervalo" || placarPorTempo(r) === valeTempo;
   const por = (c: "rx" | "scaled") =>
-    resultados
-      .filter((r) => r.condicao === c && pontuacao(r) != null)
+    disputam
+      .filter((r) => r.condicao === c && entra(r))
       .sort((a, b) => (pontuacao(b) ?? 0) - (pontuacao(a) ?? 0));
-  return { rx: por("rx"), scaled: por("scaled") };
+  return { rx: por("rx"), scaled: por("scaled"), outroPlacar: disputam.filter((r) => !entra(r)).length };
 }
 
 /**
