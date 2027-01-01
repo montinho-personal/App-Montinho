@@ -37,7 +37,7 @@ export function RankingWod({ linhas, titulo = "🏆 Ranking do dia" }: { linhas:
       ) : (
         <p className="py-3 text-center text-sm text-fg-muted">Ninguém anotou {aba === "rx" ? "RX" : "Scaled"} ainda. Seja a primeira pessoa! 🔥</p>
       )}
-      <p className="text-[11px] text-fg-subtle">RX e Scaled não se misturam.{adaptados ? ` ${adaptados} ${adaptados === 1 ? "pessoa fez" : "pessoas fizeram"} adaptado: também conta, só não entra na disputa.` : " Adaptado também conta como treino, só não entra na disputa."} Quem não quer aparecer desliga em Perfil.</p>
+      <p className="text-[11px] text-fg-subtle">RX e Scaled não se misturam.{k.outroPlacar ? ` ${k.outroPlacar} ${k.outroPlacar === 1 ? "pessoa anotou" : "pessoas anotaram"} de outro jeito (tempo ou repetições): também conta, só não entra na disputa.` : ""}{adaptados ? ` ${adaptados} ${adaptados === 1 ? "pessoa fez" : "pessoas fizeram"} adaptado: também conta, só não entra na disputa.` : " Adaptado também conta como treino, só não entra na disputa."} Quem não quer aparecer desliga em Perfil.</p>
     </section>
   );
 }

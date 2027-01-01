@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blocoPedeResultado, camposDoResultado, comparaveis, diferenca, linhaConta, melhorou, rankingDoWod, textoResultado, type ResultadoBloco } from "./resultado";
+import { blocoPedeResultado, camposDoResultado, comparaveis, diferenca, linhaConta, melhorou, placarPorTempo, pontuacao, rankingDoWod, somaDosRounds, textoResultado, type ResultadoBloco } from "./resultado";
 
 const r = (x: Partial<ResultadoBloco>): ResultadoBloco => ({ bloco_id: "b3", tipo: "metcon", formato: "for_time", condicao: "rx", concluido: true, ...x });
 
@@ -66,5 +66,36 @@ describe("Força do WOD (28/11/2026, caso da Laís)", () => {
     expect(textoResultado({ bloco_id: "b", tipo: "forca", concluido: true, carga_kg: 62.5 })).toBe("62,5 kg");
     expect(linhaConta("forca")).toBe(true);
     expect(linhaConta("aquecimento")).toBe(false);
+  });
+});
+
+describe("Intervalado por tempo (01/01/2027: a soma do tempo dos rounds é o placar)", () => {
+  const t = (x: Partial<ResultadoBloco>) => r({ formato: "intervalo", ...x });
+  const porTempo = t({ tempo_seg: 382, intervalos: [70, 72, 75, 80, 85] });
+  const porReps = t({ intervalos: [25, 25, 25, 24, 24] });
+  it("soma os rounds e diz qual falta", () => {
+    expect(somaDosRounds([70, 72, 75, 80, 85])).toEqual({ total: 382, faltam: [] });
+    expect(somaDosRounds([70, 0, 75])).toEqual({ total: 145, faltam: [2] });
+    expect(somaDosRounds([0, 0])).toEqual({ total: null, faltam: [] });
+  });
+  it("texto em tempo; o de repetições continua igual", () => {
+    expect(textoResultado(porTempo)).toBe("6:22 · 5 rounds");
+    expect(textoResultado(t({ tempo_seg: 382 }))).toBe("6:22");
+    expect(textoResultado(porReps)).toBe("123 reps · menor round 24");
+    expect(placarPorTempo(r({ formato: "tabata", tempo_seg: 240 }))).toBe(false);
+  });
+  it("menor tempo vence; tempo nunca se compara com repetições", () => {
+    const melhor = t({ tempo_seg: 360 });
+    expect(melhorou(melhor, porTempo)).toBe(true);
+    expect(diferenca(melhor, porTempo)).toBe("−0:22");
+    expect(comparaveis(porTempo, porReps)).toBe(false);
+    expect(pontuacao(porReps)).toBe(123);
+  });
+  it("ranking: vale o jeito que mais gente anotou", () => {
+    const k = rankingDoWod([porTempo, t({ tempo_seg: 360 }), porReps]);
+    expect(k.rx.map((x) => x.tempo_seg)).toEqual([360, 382]);
+    expect(k.outroPlacar).toBe(1);
+    expect(rankingDoWod([porTempo, porReps, t({ reps: 130 })]).rx.map(pontuacao)).toEqual([130, 123]);
+    expect(rankingDoWod([r({ tempo_seg: 400 })]).outroPlacar).toBe(0);
   });
 });

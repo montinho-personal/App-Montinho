@@ -19,7 +19,7 @@
 // ============================================================================
 import { dataLocal, inicioDaSemana } from "@/lib/aderencia/calcular";
 import { contaCarimbo } from "./carimbos";
-import { pontuacao, type ResultadoBloco } from "@/lib/modalidades/resultado";
+import { placarPorTempo, pontuacao, type ResultadoBloco } from "@/lib/modalidades/resultado";
 import { recordesDeForca, type SerieForca } from "@/lib/modalidades/recordes";
 import { MODALIDADES_TREINO, type ModalidadeTreino } from "@/lib/modalidades/tipos";
 import { chaveBenchmark, nomeBenchmark } from "@/lib/modalidades/blocos";
@@ -50,7 +50,7 @@ export function primeiroBenchmarkSuperado(resultados: ResultadoBenchmarkConquist
     if (r.condicao !== "rx" && r.condicao !== "scaled") continue;
     const p = pontuacao(r);
     if (p == null) continue;
-    const antes = ordem.slice(0, i).filter((x) => chaveBenchmark(x.benchmark) === chaveBenchmark(r.benchmark) && (x.benchmark_versao ?? 1) === (r.benchmark_versao ?? 1) && x.condicao === r.condicao && pontuacao(x) != null);
+    const antes = ordem.slice(0, i).filter((x) => chaveBenchmark(x.benchmark) === chaveBenchmark(r.benchmark) && (x.benchmark_versao ?? 1) === (r.benchmark_versao ?? 1) && x.condicao === r.condicao && placarPorTempo(x) === placarPorTempo(r) && pontuacao(x) != null);
     if (antes.length && p > Math.max(...antes.map((x) => pontuacao(x)!))) return r;
   }
   return null;

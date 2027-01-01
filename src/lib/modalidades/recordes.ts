@@ -8,7 +8,7 @@
 //    adaptado fora), com o melhor, o anterior e a diferença.
 //  • “Primeiro movimento técnico”: só a lista (registrada pelo personal).
 // ============================================================================
-import { diferenca, pontuacao, textoResultado, type ResultadoBloco } from "./resultado";
+import { diferenca, placarPorTempo, pontuacao, textoResultado, type ResultadoBloco } from "./resultado";
 import { chaveBenchmark, nomeBenchmark } from "./blocos";
 
 export const REPS_DO_RM = [1, 2, 3, 5, 10] as const;
@@ -110,7 +110,7 @@ export function recordesDeBenchmark(resultados: ResultadoBenchmark[]): LinhaBenc
   for (const r of resultados) {
     if (r.condicao !== "rx" && r.condicao !== "scaled") continue;
     if (pontuacao(r) == null) continue;
-    const k = `${chaveBenchmark(r.benchmark)}|${r.benchmark_versao ?? 1}|${r.condicao}`;
+    const k = `${chaveBenchmark(r.benchmark)}|${r.benchmark_versao ?? 1}|${r.condicao}${placarPorTempo(r) ? "|tempo" : ""}`;
     grupos.set(k, [...(grupos.get(k) ?? []), r]);
   }
   const out: LinhaBenchmark[] = [];

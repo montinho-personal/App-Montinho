@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CampoNumero } from "@/components/ui/CampoNumero";
 import { RelogioWod } from "./RelogioWod";
 import { resumoBloco, ehSimuladoCompleto } from "@/lib/modalidades/blocos";
-import { blocoPedeResultado, camposDoResultado, ehForcaDoWod, textoResultado, type ResultadoBloco } from "@/lib/modalidades/resultado";
+import { blocoPedeResultado, camposDoResultado, ehForcaDoWod, placarPorTempo, somaDosRounds, textoResultado, type ResultadoBloco } from "@/lib/modalidades/resultado";
 import { relogioTexto } from "@/lib/modalidades/relogio";
 import { CONDICOES, FORMATOS, TIPOS_BLOCO, type BlocoTreino, type Condicao } from "@/lib/modalidades/tipos";
 
@@ -140,7 +140,7 @@ export function BlocosWod({ sessaoId, blocos, ativo, onSalvo }: Props) {
           onFechar={() => setRelogio(null)}
           onTerminar={(seg, noTempo) => {
             setRelogio(null);
-            setAnotar({ id: bRelogio.id, tempo: noTempo && bRelogio.formato !== "for_time" && bRelogio.formato !== "rounds_for_time" && bRelogio.formato !== "chipper" && bRelogio.formato !== "ladder" ? undefined : seg });
+            setAnotar({ id: bRelogio.id, tempo: bRelogio.formato === "intervalo" ? undefined : noTempo && bRelogio.formato !== "for_time" && bRelogio.formato !== "rounds_for_time" && bRelogio.formato !== "chipper" && bRelogio.formato !== "ladder" ? undefined : seg });
           }}
         />
       ) : null}
@@ -150,14 +150,14 @@ export function BlocosWod({ sessaoId, blocos, ativo, onSalvo }: Props) {
   );
 }
 
-function CampoTempo({ seg, onChange }: { seg: number | null; onChange: (s: number | null) => void }) {
+function CampoTempo({ seg, onChange, rotulo }: { seg: number | null; onChange: (s: number | null) => void; rotulo?: string }) {
   const m = seg != null ? Math.floor(seg / 60) : null;
   const s = seg != null ? seg % 60 : null;
   return (
     <span className="flex items-center gap-1">
-      <CampoNumero valor={m} min={0} max={600} onChange={(v) => onChange(v * 60 + (s ?? 0))} onVazio={() => onChange(s ? s : null)} aria-label="Minutos" className="h-11 w-16 rounded-lg border border-border bg-bg px-2 text-center text-lg" />
+      <CampoNumero valor={m} min={0} max={600} onChange={(v) => onChange(v * 60 + (s ?? 0))} onVazio={() => onChange(s ? s : null)} aria-label={rotulo ? `${rotulo}: minutos` : "Minutos"} className="h-11 w-16 rounded-lg border border-border bg-bg px-2 text-center text-lg" />
       <span className="font-bold">:</span>
-      <CampoNumero valor={s} min={0} max={59} onChange={(v) => onChange((m ?? 0) * 60 + v)} onVazio={() => onChange(m ? m * 60 : null)} aria-label="Segundos" className="h-11 w-16 rounded-lg border border-border bg-bg px-2 text-center text-lg" />
+      <CampoNumero valor={s} min={0} max={59} onChange={(v) => onChange((m ?? 0) * 60 + v)} onVazio={() => onChange(m ? m * 60 : null)} aria-label={rotulo ? `${rotulo}: segundos` : "Segundos"} className="h-11 w-16 rounded-lg border border-border bg-bg px-2 text-center text-lg" />
     </span>
   );
 }
@@ -173,7 +173,16 @@ function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: 
   const [reps, setReps] = useState<number | null>(anterior?.reps ?? null);
   const [carga, setCarga] = useState<number | null>(anterior?.carga_kg ?? null);
   const [distancia, setDistancia] = useState<number | null>(anterior?.distancia_m ?? bloco.movimentos[0]?.distancia_m ?? null);
-  const [intervalos, setIntervalos] = useState<number[]>(anterior?.intervalos ?? Array.from({ length: nIntervalos }, () => (bloco.formato === "emom" ? 1 : 0)));
+  const anteriorPorTempo = !!anterior && placarPorTempo(anterior);
+  // Intervalado: o placar pode ser a soma do tempo dos rounds (menor é melhor) ou as repetições.
+  const ehIntervalado = bloco.formato === "intervalo" && campos.includes("reps");
+  const [porTempo, setPorTempo] = useState(anteriorPorTempo);
+  const [temposRound, setTemposRound] = useState<number[]>(() => Array.from({ length: nIntervalos }, (_, i) => (anteriorPorTempo ? (anterior?.intervalos?.[i] ?? 0) : 0)));
+  const soma = somaDosRounds(temposRound);
+  const noTempo = ehIntervalado && porTempo;
+  const totalNoTempo = soma.total ?? tempo;
+  const faltaNoTempo = noTempo ? (soma.faltam.length ? `Falta o tempo do round ${soma.faltam.join(", ")}.` : !totalNoTempo ? "Anote o tempo de cada round ou o total." : null) : null;
+  const [intervalos, setIntervalos] = useState<number[]>((anteriorPorTempo ? null : anterior?.intervalos) ?? Array.from({ length: nIntervalos }, () => (bloco.formato === "emom" ? 1 : 0)));
   const [mods, setMods] = useState(anterior?.modificacoes ?? "");
   const [salvando, setSalvando] = useState(false);
   const temCondicao = bloco.tipo === "metcon" || bloco.tipo === "circuito";
@@ -184,13 +193,13 @@ function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: 
       formato: bloco.formato ?? null,
       condicao: temCondicao ? condicao : "rx",
       concluido: ehForTime ? concluido : true,
-      tempo_seg: campos.includes("tempo") && (!ehForTime || concluido) ? tempo : null,
+      tempo_seg: noTempo ? totalNoTempo : campos.includes("tempo") && (!ehForTime || concluido) ? tempo : null,
       time_cap_seg: ehForTime && !concluido ? bloco.time_cap_seg ?? null : null,
       rounds: campos.includes("rounds") ? rounds : null,
-      reps: campos.includes("reps") && (!ehForTime || !concluido || bloco.formato === "tabata") ? reps : null,
+      reps: campos.includes("reps") && !noTempo && (!ehForTime || !concluido || bloco.formato === "tabata") ? reps : null,
       carga_kg: campos.includes("carga") ? carga : null,
       distancia_m: campos.includes("distancia") ? distancia : null,
-      intervalos: campos.includes("intervalos") || ((bloco.formato === "tabata" || bloco.formato === "intervalo") && intervalos.some((x) => x > 0)) ? intervalos : null,
+      intervalos: noTempo ? (soma.total ? temposRound : null) : campos.includes("intervalos") || ((bloco.formato === "tabata" || bloco.formato === "intervalo") && intervalos.some((x) => x > 0)) ? intervalos : null,
       modificacoes: mods.trim() || null,
     });
     setSalvando(false);
@@ -206,7 +215,7 @@ function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: 
             <p className="text-xs font-semibold text-fg-muted">Como você fez?</p>
             <div className="grid grid-cols-3 gap-1.5" role="radiogroup">
               {(Object.keys(CONDICOES) as Condicao[]).map((c) => (
-                <button key={c} type="button" role="radio" aria-checked={condicao === c} onClick={() => setCondicao(c)} className={`alvo rounded-lg border px-2 py-2 text-sm font-bold ${condicao === c ? "border-accent bg-accent/15 text-accent" : "border-border"}`}>
+                <button key={c} type="button" role="radio" aria-checked={condicao === c} onClick={() => setCondicao(c)} className={`alvo justify-center rounded-lg border px-2 py-2 text-sm font-bold ${condicao === c ? "border-accent bg-accent/15 text-accent" : "border-border"}`}>
                   {CONDICOES[c].nome}
                 </button>
               ))}
@@ -216,13 +225,36 @@ function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: 
         ) : null}
         {ehForTime ? (
           <div className="grid grid-cols-2 gap-1.5">
-            <button type="button" onClick={() => setConcluido(true)} className={`alvo rounded-lg border py-2 text-sm font-bold ${concluido ? "border-success bg-success/15 text-success" : "border-border"}`}>🏁 Terminei</button>
-            <button type="button" onClick={() => setConcluido(false)} className={`alvo rounded-lg border py-2 text-sm font-bold ${!concluido ? "border-warning bg-warning/15 text-warning" : "border-border"}`}>⏰ Estourou o tempo</button>
+            <button type="button" onClick={() => setConcluido(true)} className={`alvo justify-center rounded-lg border py-2 text-sm font-bold ${concluido ? "border-success bg-success/15 text-success" : "border-border"}`}>🏁 Terminei</button>
+            <button type="button" onClick={() => setConcluido(false)} className={`alvo justify-center rounded-lg border py-2 text-sm font-bold ${!concluido ? "border-warning bg-warning/15 text-warning" : "border-border"}`}>⏰ Estourou o tempo</button>
+          </div>
+        ) : null}
+        {ehIntervalado ? (
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-fg-muted">O que vale no placar?</p>
+            <div className="grid grid-cols-2 gap-1.5" role="radiogroup" aria-label="O que vale no placar">
+              {([[false, "🔢 Repetições"], [true, "⏱ Tempo"]] as const).map(([v, nome]) => (
+                <button key={nome} type="button" role="radio" aria-checked={porTempo === v} onClick={() => setPorTempo(v)} className={`alvo justify-center rounded-lg border px-2 py-2 text-sm font-bold ${porTempo === v ? "border-accent bg-accent/15 text-accent" : "border-border"}`}>{nome}</button>
+              ))}
+            </div>
+          </div>
+        ) : null}
+        {noTempo ? (
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-fg-muted">Quanto você levou em cada round? O app soma. Não terminou um round? Anote o tempo limite dele.</p>
+            {temposRound.map((v, i) => (
+              <div key={i} className={linha}>Round {i + 1} <CampoTempo rotulo={`Round ${i + 1}`} seg={v || null} onChange={(s) => setTemposRound((x) => x.map((y, j) => (j === i ? (s ?? 0) : y)))} /></div>
+            ))}
+            {soma.total ? (
+              <p className="flex items-center justify-between border-t border-border pt-2 text-base font-black" aria-live="polite">Tempo total <span className="font-mono text-2xl tabular-nums text-accent">{relogioTexto(soma.total)}</span></p>
+            ) : (
+              <div className={`${linha} border-t border-border pt-2`}>Ou só o tempo total <CampoTempo rotulo="Tempo total" seg={tempo} onChange={setTempo} /></div>
+            )}
           </div>
         ) : null}
         {campos.includes("tempo") && (!ehForTime || concluido) ? <label className={linha}>Tempo <CampoTempo seg={tempo} onChange={setTempo} /></label> : null}
         {campos.includes("rounds") ? <label className={linha}>{bloco.formato === "death_by" ? "Até qual minuto chegou" : "Rounds completos"} <CampoNumero valor={rounds} min={0} max={1000} onChange={setRounds} onVazio={() => setRounds(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
-        {campos.includes("reps") && (!ehForTime || !concluido) ? <label className={linha}>{bloco.tipo === "forca" ? "Repetições com essa carga" : bloco.formato === "amrap" ? "Repetições a mais" : ehForTime ? "Repetições feitas até o limite" : "Repetições no total"} <CampoNumero valor={reps} min={0} max={100000} onChange={setReps} onVazio={() => setReps(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
+        {campos.includes("reps") && !noTempo && (!ehForTime || !concluido) ? <label className={linha}>{bloco.tipo === "forca" ? "Repetições com essa carga" : bloco.formato === "amrap" ? "Repetições a mais" : ehForTime ? "Repetições feitas até o limite" : "Repetições no total"} <CampoNumero valor={reps} min={0} max={100000} onChange={setReps} onVazio={() => setReps(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
         {campos.includes("distancia") ? <label className={linha}>Distância (m) <CampoNumero valor={distancia} min={0} max={200000} onChange={setDistancia} onVazio={() => setDistancia(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
         {campos.includes("carga") ? <label className={linha}>{bloco.tipo === "forca" ? "Maior carga (kg)" : "Carga (kg, opcional)"} <CampoNumero valor={carga} min={0} max={1000} decimal onChange={setCarga} onVazio={() => setCarga(null)} className="h-11 w-24 rounded-lg border border-border bg-bg px-2 text-center text-lg" /></label> : null}
         {bloco.formato === "emom" ? (
@@ -235,7 +267,7 @@ function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: 
             </div>
           </div>
         ) : null}
-        {bloco.formato === "tabata" || bloco.formato === "intervalo" ? (
+        {bloco.formato === "tabata" || (bloco.formato === "intervalo" && !noTempo) ? (
           <div className="space-y-1">
             <p className="text-xs font-semibold text-fg-muted">Repetições em cada round (opcional):</p>
             <div className="grid grid-cols-4 gap-1.5">
@@ -250,9 +282,10 @@ function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: 
             <input value={mods} onChange={(e) => setMods(e.target.value.slice(0, 500))} placeholder="Ex.: pull-up com elástico, thruster com 25 kg" className="h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm text-fg" />
           </label>
         ) : null}
+        {faltaNoTempo ? <p className="text-xs font-semibold text-warning" role="status">{faltaNoTempo}</p> : null}
         <div className="grid grid-cols-2 gap-2 pt-1">
-          <button type="button" onClick={onFechar} className="alvo rounded-xl border border-border py-3 text-sm font-semibold">Cancelar</button>
-          <button type="button" disabled={salvando} onClick={() => void confirmar()} className="alvo rounded-xl bg-accent py-3 text-sm font-black text-bg disabled:opacity-60">{salvando ? "Salvando…" : "Salvar resultado"}</button>
+          <button type="button" onClick={onFechar} className="alvo justify-center rounded-xl border border-border py-3 text-sm font-semibold">Cancelar</button>
+          <button type="button" disabled={salvando || !!faltaNoTempo} onClick={() => void confirmar()} className="alvo justify-center rounded-xl bg-accent py-3 text-sm font-black text-bg disabled:opacity-60">{salvando ? "Salvando…" : "Salvar resultado"}</button>
         </div>
       </div>
     </div>
