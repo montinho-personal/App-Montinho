@@ -5,12 +5,14 @@
 // ou sair do app não perde nada. 10 s de preparação, vibração e bipe opcional
 // na troca de intervalo, nos 3 últimos segundos e no fim.
 import { useEffect, useRef, useState } from "react";
-import { deveAvisar, estadoRelogio, relogioTexto, segundosDeTreino, type EstadoRelogio, type Pausa } from "@/lib/modalidades/relogio";
+import { deveAvisar, estadoRelogio, relogioTexto, segundosDeTreino, tempoNoRound, temposDosRounds, type EstadoRelogio, type Pausa } from "@/lib/modalidades/relogio";
 import { resumoBloco } from "@/lib/modalidades/blocos";
 import type { BlocoTreino } from "@/lib/modalidades/tipos";
 
 const PREPARO_SEG = 10;
-type Guardado = { inicio: number; pausas: Pausa[] };
+/** `rounds`: intervalado, o tempo de cada round tocado em “Terminei o round” (1, 2…). */
+type Guardado = { inicio: number; pausas: Pausa[]; rounds?: Record<number, number> };
+export type TemposRounds = NonNullable<ReturnType<typeof temposDosRounds>>;
 const chave = (sessaoId: string, blocoId: string) => `montinho-relogio:${sessaoId}:${blocoId}`;
 
 export function lerRelogioGuardado(sessaoId: string, blocoId: string): Guardado | null {
@@ -48,7 +50,7 @@ function bipe(curto: boolean) {
   }
 }
 
-export function RelogioWod({ sessaoId, bloco, onFechar, onTerminar }: { sessaoId: string; bloco: BlocoTreino; onFechar: () => void; onTerminar: (tempoSeg: number, terminouNoTempo: boolean) => void }) {
+export function RelogioWod({ sessaoId, bloco, onFechar, onTerminar }: { sessaoId: string; bloco: BlocoTreino; onFechar: () => void; onTerminar: (tempoSeg: number, terminouNoTempo: boolean, rounds: TemposRounds | null) => void }) {
   const [g, setG] = useState<Guardado | null>(() => (typeof window === "undefined" ? null : lerRelogioGuardado(sessaoId, bloco.id)));
   const [agora, setAgora] = useState(() => Date.now());
   const [som, setSom] = useState(true);
@@ -98,7 +100,7 @@ export function RelogioWod({ sessaoId, bloco, onFechar, onTerminar }: { sessaoId
     if (aviso === "fim" && !avisouFim.current) {
       avisouFim.current = true;
       guardar(sessaoId, bloco.id, null);
-      window.setTimeout(() => onTerminar(est.decorridoSeg, true), 900);
+      window.setTimeout(() => onTerminar(est.decorridoSeg, true, temposDosRounds(bloco, g.rounds, est.decorridoSeg)), 900);
     }
   });
 
@@ -117,7 +119,36 @@ export function RelogioWod({ sessaoId, bloco, onFechar, onTerminar }: { sessaoId
   }
   function terminar() {
     guardar(sessaoId, bloco.id, null);
-    onTerminar(decorrido, false);
+    onTerminar(decorrido, false, temposDosRounds(bloco, g?.rounds, decorrido));
+  }
+  const roundAtual = est.intervalo ?? 0;
+  const noRound = g && !preparando ? tempoNoRound(bloco, est) : null;
+  const marcado = g?.rounds?.[roundAtual];
+  const somaMarcada = Object.values(g?.rounds ?? {}).reduce((t, x) => t + x, 0);
+  /** Intervalado por tempo: guarda quanto levou no round; no último, já abre a anotação. */
+  function terminarRound() {
+    if (!g || noRound == null || marcado) return;
+    const v = { ...g, rounds: { ...g.rounds, [roundAtual]: noRound } };
+    try {
+      navigator.vibrate?.(80);
+    } catch {
+      // sem vibração
+    }
+    if (roundAtual >= (est.totalIntervalos ?? Infinity)) {
+      guardar(sessaoId, bloco.id, null);
+      onTerminar(decorrido, false, temposDosRounds(bloco, v.rounds, decorrido));
+      return;
+    }
+    guardar(sessaoId, bloco.id, v);
+    setG(v);
+  }
+  function desfazerRound() {
+    if (!g?.rounds) return;
+    const rounds = { ...g.rounds };
+    delete rounds[roundAtual];
+    const v = { ...g, rounds };
+    guardar(sessaoId, bloco.id, v);
+    setG(v);
   }
   function zerar() {
     guardar(sessaoId, bloco.id, null);
@@ -155,6 +186,22 @@ export function RelogioWod({ sessaoId, bloco, onFechar, onTerminar }: { sessaoId
                 {bloco.formato === "emom" ? "Minuto" : "Round"} {Math.min(est.intervalo, est.totalIntervalos ?? est.intervalo)}
                 {est.totalIntervalos ? ` de ${est.totalIntervalos}` : ""} · {relogioTexto(est.restanteFaseSeg)}
               </p>
+            ) : null}
+            {bloco.formato === "intervalo" && !preparando && !est.terminou ? (
+              <div className="mt-2 flex min-h-32 w-full max-w-sm flex-col items-center gap-2">
+                {marcado ? (
+                  <>
+                    <p role="status" className="text-lg font-black text-success">✓ Round {roundAtual} em {relogioTexto(marcado)}</p>
+                    <button type="button" onClick={desfazerRound} className="alvo justify-center px-3 py-2 text-sm text-fg-muted underline">Toquei sem querer</button>
+                  </>
+                ) : noRound != null ? (
+                  <>
+                    <button type="button" onClick={terminarRound} disabled={pausado} className="alvo w-full justify-center rounded-2xl border-2 border-success bg-success/15 px-4 py-5 text-xl font-black text-success disabled:opacity-40">✓ Terminei o round {roundAtual}</button>
+                    {!somaMarcada ? <p className="text-xs text-fg-muted">Só se o placar for por tempo: o app guarda e soma.</p> : null}
+                  </>
+                ) : null}
+                {somaMarcada ? <p className="text-sm font-bold text-fg-muted">Soma até aqui: {relogioTexto(somaMarcada)}</p> : null}
+              </div>
             ) : null}
             {progressivoComCap && !preparando ? <p className="text-sm text-fg-muted">Limite: faltam {relogioTexto(est.restanteSeg)}</p> : null}
           </>

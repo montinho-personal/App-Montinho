@@ -7,7 +7,7 @@
 // pedem “feito”. HYROX: “▶ Começar a prova” marca o tempo de cada trecho.
 import { useEffect, useMemo, useState } from "react";
 import { CampoNumero } from "@/components/ui/CampoNumero";
-import { RelogioWod } from "./RelogioWod";
+import { RelogioWod, type TemposRounds } from "./RelogioWod";
 import { resumoBloco, ehSimuladoCompleto } from "@/lib/modalidades/blocos";
 import { blocoPedeResultado, camposDoResultado, ehForcaDoWod, placarPorTempo, somaDosRounds, textoResultado, type ResultadoBloco } from "@/lib/modalidades/resultado";
 import { relogioTexto } from "@/lib/modalidades/relogio";
@@ -35,7 +35,7 @@ async function enviar(sessaoId: string, corpo: Record<string, unknown>): Promise
 export function BlocosWod({ sessaoId, blocos, ativo, onSalvo }: Props) {
   const [feitos, setFeitos] = useState<Record<string, ResultadoBloco>>({});
   const [relogio, setRelogio] = useState<string | null>(null);
-  const [anotar, setAnotar] = useState<{ id: string; tempo?: number } | null>(null);
+  const [anotar, setAnotar] = useState<{ id: string; tempo?: number; rounds?: TemposRounds | null } | null>(null);
   const [prova, setProva] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const completo = useMemo(() => ehSimuladoCompleto(blocos), [blocos]);
@@ -138,13 +138,13 @@ export function BlocosWod({ sessaoId, blocos, ativo, onSalvo }: Props) {
           sessaoId={sessaoId}
           bloco={bRelogio}
           onFechar={() => setRelogio(null)}
-          onTerminar={(seg, noTempo) => {
+          onTerminar={(seg, noTempo, rounds) => {
             setRelogio(null);
-            setAnotar({ id: bRelogio.id, tempo: bRelogio.formato === "intervalo" ? undefined : noTempo && bRelogio.formato !== "for_time" && bRelogio.formato !== "rounds_for_time" && bRelogio.formato !== "chipper" && bRelogio.formato !== "ladder" ? undefined : seg });
+            setAnotar({ id: bRelogio.id, rounds, tempo: bRelogio.formato === "intervalo" ? undefined : noTempo && bRelogio.formato !== "for_time" && bRelogio.formato !== "rounds_for_time" && bRelogio.formato !== "chipper" && bRelogio.formato !== "ladder" ? undefined : seg });
           }}
         />
       ) : null}
-      {bAnotar ? <AnotarResultado bloco={bAnotar} tempoInicial={anotar?.tempo} anterior={feitos[bAnotar.id]} onFechar={() => setAnotar(null)} onSalvar={async (r) => { if (await salvar(bAnotar, r)) setAnotar(null); }} /> : null}
+      {bAnotar ? <AnotarResultado bloco={bAnotar} tempoInicial={anotar?.tempo} roundsDoRelogio={anotar?.rounds} anterior={feitos[bAnotar.id]} onFechar={() => setAnotar(null)} onSalvar={async (r) => { if (await salvar(bAnotar, r)) setAnotar(null); }} /> : null}
       {prova ? <ProvaHyrox sessaoId={sessaoId} trechos={trechos} feitos={feitos} onFechar={() => setProva(false)} onTrecho={(b, seg) => salvar(b, { concluido: true, tempo_seg: seg, distancia_m: b.movimentos[0]?.distancia_m ?? null, condicao: "rx" })} /> : null}
     </section>
   );
@@ -162,7 +162,7 @@ function CampoTempo({ seg, onChange, rotulo }: { seg: number | null; onChange: (
   );
 }
 
-function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: { bloco: BlocoTreino; tempoInicial?: number; anterior?: ResultadoBloco; onFechar: () => void; onSalvar: (r: Omit<ResultadoBloco, "bloco_id" | "tipo">) => Promise<void> }) {
+function AnotarResultado({ bloco, tempoInicial, roundsDoRelogio, anterior, onFechar, onSalvar }: { bloco: BlocoTreino; tempoInicial?: number; roundsDoRelogio?: TemposRounds | null; anterior?: ResultadoBloco; onFechar: () => void; onSalvar: (r: Omit<ResultadoBloco, "bloco_id" | "tipo">) => Promise<void> }) {
   const campos = camposDoResultado(bloco.tipo, bloco.formato);
   const ehForTime = bloco.formato === "for_time" || bloco.formato === "rounds_for_time" || bloco.formato === "chipper" || bloco.formato === "ladder";
   const nIntervalos = bloco.formato === "emom" ? Math.ceil(((bloco.minutos ?? 10) * 60) / (bloco.intervalo_seg || 60)) : bloco.formato === "tabata" || bloco.formato === "intervalo" ? bloco.rounds ?? 8 : 0;
@@ -176,8 +176,8 @@ function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: 
   const anteriorPorTempo = !!anterior && placarPorTempo(anterior);
   // Intervalado: o placar pode ser a soma do tempo dos rounds (menor é melhor) ou as repetições.
   const ehIntervalado = bloco.formato === "intervalo" && campos.includes("reps");
-  const [porTempo, setPorTempo] = useState(anteriorPorTempo);
-  const [temposRound, setTemposRound] = useState<number[]>(() => Array.from({ length: nIntervalos }, (_, i) => (anteriorPorTempo ? (anterior?.intervalos?.[i] ?? 0) : 0)));
+  const [porTempo, setPorTempo] = useState(anteriorPorTempo || !!roundsDoRelogio);
+  const [temposRound, setTemposRound] = useState<number[]>(() => Array.from({ length: nIntervalos }, (_, i) => roundsDoRelogio ? (roundsDoRelogio.tempos[i] ?? 0) : (anteriorPorTempo ? (anterior?.intervalos?.[i] ?? 0) : 0)));
   const soma = somaDosRounds(temposRound);
   const noTempo = ehIntervalado && porTempo;
   const totalNoTempo = soma.total ?? tempo;
@@ -242,6 +242,7 @@ function AnotarResultado({ bloco, tempoInicial, anterior, onFechar, onSalvar }: 
         {noTempo ? (
           <div className="space-y-2">
             <p className="text-xs font-semibold text-fg-muted">Quanto você levou em cada round? O app soma. Não terminou um round? Anote o tempo limite dele.</p>
+            {roundsDoRelogio?.noLimite.length ? <p className="text-xs font-semibold text-warning">Sem toque no relógio, entrou com o tempo limite: round {roundsDoRelogio.noLimite.join(", ")}. Confira.</p> : null}
             {temposRound.map((v, i) => (
               <div key={i} className={linha}>Round {i + 1} <CampoTempo rotulo={`Round ${i + 1}`} seg={v || null} onChange={(s) => setTemposRound((x) => x.map((y, j) => (j === i ? (s ?? 0) : y)))} /></div>
             ))}

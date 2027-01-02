@@ -93,6 +93,32 @@ export function estadoRelogio(b: Pick<BlocoTreino, "formato" | "minutos" | "inte
   }
 }
 
+/** Intervalado: segundos gastos no round atual (para “Terminei o round”); null fora do trabalho. */
+export function tempoNoRound(b: Pick<BlocoTreino, "formato" | "trabalho_seg">, e: EstadoRelogio): number | null {
+  if (b.formato !== "intervalo" || e.terminou || e.fase !== "trabalho" || e.restanteFaseSeg == null || !b.trabalho_seg) return null;
+  return Math.max(1, b.trabalho_seg - e.restanteFaseSeg);
+}
+
+/**
+ * Tempos para a tela de anotar: os rounds tocados ficam com o tempo marcado; os
+ * que passaram inteiros sem toque entram com o limite do round; os que nem
+ * chegaram a acabar ficam em 0 (a tela pede). null = ninguém tocou (placar não é por tempo).
+ */
+export function temposDosRounds(b: Pick<BlocoTreino, "rounds" | "trabalho_seg" | "descanso_seg">, tocados: Record<number, number> | undefined, decorridoSeg: number): { tempos: number[]; noLimite: number[] } | null {
+  if (!tocados || !Object.keys(tocados).length) return null;
+  const T = b.trabalho_seg ?? 0;
+  const ciclo = T + (b.descanso_seg ?? 0);
+  const noLimite: number[] = [];
+  const tempos = Array.from({ length: b.rounds ?? 0 }, (_, i) => {
+    const t = tocados[i + 1];
+    if (t) return t;
+    if (decorridoSeg < i * ciclo + T) return 0;
+    noLimite.push(i + 1);
+    return T;
+  });
+  return { tempos, noLimite };
+}
+
 /** “8:05”, “1:02:30”. */
 export function relogioTexto(seg: number | null | undefined): string {
   if (seg == null || !Number.isFinite(seg)) return "--:--";
