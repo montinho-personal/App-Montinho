@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deveAvisar, estadoRelogio, relogioTexto, segundosDeTreino } from "./relogio";
+import { deveAvisar, estadoRelogio, relogioTexto, segundosDeTreino, tempoNoRound, temposDosRounds } from "./relogio";
 import { novoBloco } from "./blocos";
 
 describe("relógio do WOD (pelo horário, nunca por contador)", () => {
@@ -40,5 +40,22 @@ describe("relógio do WOD (pelo horário, nunca por contador)", () => {
     expect(deveAvisar(estadoRelogio(t, 239), estadoRelogio(t, 240))).toBe("fim");
     expect(relogioTexto(3725)).toBe("1:02:05");
     expect(relogioTexto(65)).toBe("1:05");
+  });
+});
+
+describe("“Terminei o round” no intervalado (02/01/2027)", () => {
+  const b = { formato: "intervalo" as const, tipo: "metcon" as const, rounds: 3, trabalho_seg: 180, descanso_seg: 60, movimentos: [] };
+  it("conta do começo do round, não do começo do relógio", () => {
+    expect(tempoNoRound(b, estadoRelogio(b, 85))).toBe(85);
+    expect(tempoNoRound(b, estadoRelogio(b, 240 + 72))).toBe(72);
+    expect(tempoNoRound(b, estadoRelogio(b, 200))).toBeNull(); // descanso
+    expect(tempoNoRound(b, estadoRelogio(b, 720))).toBeNull(); // acabou
+    expect(tempoNoRound({ ...b, formato: "tabata" }, estadoRelogio({ ...b, formato: "tabata" }, 10))).toBeNull();
+  });
+  it("sem toque: round inteiro entra com o limite; o que não acabou fica em aberto", () => {
+    expect(temposDosRounds(b, {}, 720)).toBeNull();
+    expect(temposDosRounds(b, undefined, 720)).toBeNull();
+    expect(temposDosRounds(b, { 1: 85, 3: 90 }, 570)).toEqual({ tempos: [85, 180, 90], noLimite: [2] });
+    expect(temposDosRounds(b, { 1: 85 }, 300)).toEqual({ tempos: [85, 0, 0], noLimite: [] });
   });
 });
